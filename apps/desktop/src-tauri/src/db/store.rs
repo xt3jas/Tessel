@@ -929,6 +929,14 @@ impl Database {
         Ok(out)
     }
 
+    pub fn list_known_external_ids(&self) -> Result<HashSet<String>, DbError> {
+        let conn = self.lock()?;
+        let mut stmt = conn.prepare("SELECT external_id FROM bookmarks")?;
+        let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
+        rows.collect::<Result<HashSet<_>, _>>()
+            .map_err(DbError::from)
+    }
+
     pub fn get_library_snapshot(&self) -> Result<LibrarySnapshot, DbError> {
         let topics = self.list_topics()?;
         let tags = self.list_tags()?;
