@@ -665,3 +665,134 @@ impl BookmarkSource for XApiV2Source {
         parse_x_api_v2_bookmarks_response(&body)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn create_pkce_challenge_computes_rfc7636_s256_and_validates_inputs() {
+        let challenge =
+            create_pkce_challenge("tessel-client-123", "tessel://oauth/callback", None).unwrap();
+
+        assert_eq!(challenge.code_verifier.len(), 43);
+        let expected_digest = Sha256::digest(challenge.code_verifier.as_bytes());
+        assert_eq!(
+            challenge.code_challenge,
+            URL_SAFE_NO_PAD.encode(expected_digest.as_slice())
+        );
+
+        let auth_url = Url::parse(&challenge.authorize_url).unwrap();
+        let pairs: HashMap<String, String> = auth_url
+            .query_pairs()
+            .map(|(k, v)| (k.into_owned(), v.into_owned()))
+            .collect();
+        assert_eq!(pairs.get("response_type").map(String::as_str), Some("code"));
+        assert_eq!(
+            pairs.get("client_id").map(String::as_str),
+            Some("tessel-client-123")
+        );
+        assert_eq!(
+            pairs.get("code_challenge_method").map(String::as_str),
+            Some("S256")
+        );
+        assert_eq!(
+            pairs.get("code_challenge"),
+            Some(&challenge.code_challenge)
+        );
+        assert_eq!(pairs.get("state"), Some(&challenge.state));
+
+        assert!(create_pkce_challenge("", "tessel://oauth/callback", None).is_err());
+        assert!(create_pkce_challenge("cid", "not-a-valid-url", None).is_err());
+    }
+
+    #[test]
+    fn parse_x_api_v2_bookmarks_response_maps_includes_media_quotes_and_pagination() {
+        let payload: Value = serde_json::from_str(
+            r#"{
+                "data": [
+                    {
+                        "id": "1900001",
+                        "author_id": "u1",
+                        "created_at": "2026-12-04T18:10:00Z",
+                        "text": "Short preview...",
+                        "note_tweet": {
+                            "text": "Complete note_tweet from Official X API v2 referencing https://t.co/rustbook",
+                            "entities": {
+                                "urls": [
+                                    {
+                                        "url": "https://t.co/rustbook",
+                                        "expanded_url": "https://github.com/rust-lang/book",
+                                        "display_url": "github.com/rust-lang/book"
+                                    }
+                                ]
+                            }
+                        },
+                        "attachments": { "media_keys": ["3_100"] },
+                        "referenced_tweets": [{ "type": "quoted", "id": "1899999" }],
+                        "public_metrics": {
+                            "like_count": 42,
+                            "retweet_count": 9,
+                            "reply_count": 3,
+                            "impression_count": 1200
+                        }
+                    }
+                ],
+                "includes": {
+                    "users": [
+                        {
+                            "id": "u1",
+                            "name": "Alice",
+                            "username": "alice_dev",
+                            "profile_image_url": "https://pbs.twimg.com/profile_images/10/a.jpg"
+                        },
+                        {
+                            "id": "u2",
+                            "name": "Bob",
+                            "username": "bob_rust"
+                        }
+                    ],
+                    "media": [
+                        {
+                            "media_key": "3_100",
+                            "type": "video",
+                            "preview_image_url": "https://pbs.twimg.com/thumb/1.jpg",
+                            "duration_ms": 9500,
+                            "variants": [
+                                { "bit_rate": 632000, "content_type": "video/mp4", "url": "https://video.twimg.com/low.mp4" },
+                                { "bit_rate": 2176000, "content_type": "video/mp4", "url": "https://video.twimg.com/hd.mp4" }
+                            ]
+                        }
+                    ],
+                    "tweets": [
+                        {
+                            "id": "1899999",
+                            "author_id": "u2",
+                            "created_at": "2026-12-03T10:00:00Z",
+                            "text": "Rust ownership eliminates data races."
+                        }
+                    ]
+                },
+                "meta": { "next_token": "next-v2-cursor" }
+            }"#,
+        )
+        .unwrap();
+
+        let page = parse_x_api_v2_bookmarks_response(&payload).unwrap();
+        assert_eq!(page.next_cursor.as_deref(), Some("next-v2-cursor"));
+        assert_eq!(page.bookmarks.len(), 1);
+
+        let bm = &page.bookmarks[0];
+        assert_eq!(bm.external_id, "1900001");
+        assert_eq!(bm.source, "x_api_v2");
+        assert_eq!(bm.author_handle, "alice_dev");
+        assert!(bm.text.starts_with("Complete note_tweet"));
+        assert_eq!(bm.content_type, "repo");
+        assert_eq!(bm.media[0]["url"], "https://video.twimg.com/hd.mp4");
+        assert_eq!(bm.media[0]["durationMs"], 9500);
+        assert_eq!(bm.links[0]["domain"], "github.com");
+        assert_eq!(bm.like_count, Some(42));
+        assert_eq!(bm.view_count, Some(1200));
+        assert_eq!(bm.quote.as_ref().unwrap()["authorHandle"], "bob_rust");
+    }
+}

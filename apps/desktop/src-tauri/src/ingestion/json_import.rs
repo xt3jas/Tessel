@@ -424,3 +424,128 @@ pub fn import_bookmarks_from_file(
         .map_err(|e| IngestionError::Parse(format!("failed to read import file: {e}")))?;
     import_bookmarks_from_str(&raw_text, db)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn imports_x_archive_js_wrappers_and_counts_malformed_items() {
+        let db = Database::open_in_memory().unwrap();
+
+        let archive_bookmarks = r#"window.YTD.bookmarks.part0 = [
+            { "bookmark": { "tweetId": "1880001112223" } },
+            { "bookmark": {} }
+        ];"#;
+        let report = import_bookmarks_from_str(archive_bookmarks, &db).unwrap();
+        assert_eq!(report.format_detected, "x_archive_bookmarks");
+        assert_eq!(report.imported, 1);
+        assert_eq!(report.skipped, 1);
+
+        let archive_tweets = r#"window.YTD.tweets.part0 = [
+            {
+                "tweet": {
+                    "id_str": "1880009998887",
+                    "full_text": "Local knowledge graph architecture notes",
+                    "created_at": "Fri Dec 04 18:10:00 +0000 2026",
+                    "favorite_count": "35",
+                    "user": { "name": "Tejas", "screen_name": "xt3jas" },
+                    "entities": {
+                        "urls": [{ "expanded_url": "https://arxiv.org/abs/2401.00001" }]
+                    }
+                }
+            }
+        ];"#;
+        let tweet_report = import_bookmarks_from_str(archive_tweets, &db).unwrap();
+        assert_eq!(tweet_report.format_detected, "x_archive_tweets");
+        assert_eq!(tweet_report.imported, 1);
+
+        let known = db.list_known_external_ids().unwrap();
+        assert!(known.contains("1880001112223"));
+        assert!(known.contains("1880009998887"));
+    }
+
+    #[test]
+    fn imports_tessel_native_generic_json_and_graphql_dumps() {
+        let db = Database::open_in_memory().unwrap();
+
+        let tessel_export = r#"{
+            "bookmarks": [
+                {
+                    "externalId": "1770001",
+                    "url": "https://x.com/xt3jas/status/1770001",
+                    "authorName": "Tejas",
+                    "authorHandle": "xt3jas",
+                    "text": "Exported from Tessel"
+                }
+            ]
+        }"#;
+        let r1 = import_bookmarks_from_str(tessel_export, &db).unwrap();
+        assert_eq!(r1.format_detected, "tessel_export");
+        assert_eq!(r1.imported, 1);
+
+        let generic_json = r#"[
+            {
+                "id": "1770002",
+                "screen_name": "karpathy",
+                "name": "Andrej",
+                "full_text": "LLMs as operating systems",
+                "url": "https://x.com/karpathy/status/1770002"
+            },
+            { "missing": "id" }
+        ]"#;
+        let r2 = import_bookmarks_from_str(generic_json, &db).unwrap();
+        assert_eq!(r2.format_detected, "generic_json");
+        assert_eq!(r2.imported, 1);
+        assert_eq!(r2.skipped, 1);
+
+        let graphql_dump = r#"{
+            "data": {
+                "bookmark_timeline_v2": {
+                    "timeline": {
+                        "instructions": [
+                            {
+                                "entries": [
+                                    {
+                                        "entryId": "tweet-1770003",
+                                        "content": {
+                                            "itemContent": {
+                                                "tweet_results": {
+                                                    "result": {
+                                                        "__typename": "Tweet",
+                                                        "rest_id": "1770003",
+                                                        "core": {
+                                                            "user_results": {
+                                                                "result": {
+                                                                    "legacy": {
+                                                                        "name": "Tauri",
+                                                                        "screen_name": "TauriApps"
+                                                                    }
+                                                                }
+                                                            }
+                                                        },
+                                                        "legacy": {
+                                                            "created_at": "Thu Dec 03 10:00:00 +0000 2026",
+                                                            "full_text": "Tauri 2 GraphQL dump item"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            }
+        }"#;
+        let r3 = import_bookmarks_from_str(graphql_dump, &db).unwrap();
+        assert_eq!(r3.format_detected, "x_graphql_dump");
+        assert_eq!(r3.imported, 1);
+
+        let snapshot = db.get_library_snapshot().unwrap();
+        assert_eq!(snapshot.bookmarks.len(), 3);
+        assert!(snapshot.bookmarks.iter().all(|b| b.source == "json_import"));
+    }
+}

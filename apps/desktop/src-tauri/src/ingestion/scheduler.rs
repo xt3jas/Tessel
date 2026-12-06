@@ -403,3 +403,111 @@ impl SyncScheduler {
         });
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ingestion::source::SyncPage;
+    use crate::secrets::MemorySecretStore;
+    use async_trait::async_trait;
+
+    struct StubSource {
+        should_fail: bool,
+    }
+
+    #[async_trait]
+    impl BookmarkSource for StubSource {
+        fn source_id(&self) -> &'static str {
+            "stub_source"
+        }
+
+        async fn fetch_page(
+            &self,
+            _cursor: Option<&str>,
+            _page_size: usize,
+        ) -> Result<SyncPage, IngestionError> {
+            if self.should_fail {
+                Err(IngestionError::AuthExpired)
+            } else {
+                Ok(SyncPage {
+                    bookmarks: Vec::new(),
+                    next_cursor: None,
+                })
+            }
+        }
+    }
+
+    #[test]
+    fn configure_clamps_interval_persists_to_db_and_selects_adapter_precedence() {
+        let db = Database::open_in_memory().unwrap();
+        let scheduler = SyncScheduler::new();
+
+        let status = scheduler
+            .configure(
+                &db,
+                SchedulerConfig {
+                    enabled: true,
+                    interval_minutes: 1,
+                    adapter: "AUTO".to_string(),
+                },
+            )
+            .unwrap();
+        assert_eq!(status.interval_minutes, MIN_SYNC_INTERVAL_MINUTES);
+        assert_eq!(status.adapter, "auto");
+        assert!(status.next_sync_at.is_some());
+
+        let reloaded = SyncScheduler::from_db(&db);
+        assert_eq!(reloaded.status().interval_minutes, MIN_SYNC_INTERVAL_MINUTES);
+
+        let secrets = MemorySecretStore::new();
+        assert_eq!(reloaded.select_active_adapter(&secrets), None);
+
+        secrets
+            .set(&SecretKey::XApiAccessToken, "v2-token")
+            .unwrap();
+        assert_eq!(reloaded.select_active_adapter(&secrets), Some("x_api_v2"));
+
+        secrets
+            .set(&SecretKey::XSessionAuthToken, "auth-cookie")
+            .unwrap();
+        secrets.set(&SecretKey::XSessionCt0, "ct0-cookie").unwrap();
+        assert_eq!(reloaded.select_active_adapter(&secrets), Some("x_session"));
+    }
+
+    #[tokio::test]
+    async fn run_sync_with_source_updates_status_tracks_errors_and_guards_concurrency() {
+        let db = Database::open_in_memory().unwrap();
+        let scheduler = SyncScheduler::new();
+
+        let ok_source = StubSource { should_fail: false };
+        let summary = scheduler
+            .run_sync_with_source(&ok_source, &db, 2)
+            .await
+            .unwrap();
+        assert_eq!(summary.source, "stub_source");
+
+        let status = scheduler.status();
+        assert!(!status.is_syncing);
+        assert!(status.last_synced_at.is_some());
+        assert_eq!(status.last_error, None);
+        assert_eq!(status.last_summary, Some(summary));
+
+        let err_source = StubSource { should_fail: true };
+        let err = scheduler
+            .run_sync_with_source(&err_source, &db, 2)
+            .await
+            .unwrap_err();
+        assert!(matches!(err, IngestionError::AuthExpired));
+        let err_status = scheduler.status();
+        assert!(!err_status.is_syncing);
+        assert!(err_status.last_error.is_some());
+
+        let lock_guard = scheduler.sync_lock.try_lock().unwrap();
+        let busy_err = scheduler
+            .run_sync_with_source(&ok_source, &db, 1)
+            .await
+            .unwrap_err();
+        assert!(busy_err.to_string().contains("already in progress"));
+        drop(lock_guard);
+    }
+}

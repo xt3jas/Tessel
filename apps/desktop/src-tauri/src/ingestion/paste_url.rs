@@ -703,3 +703,243 @@ pub async fn fetch_and_store_pasted_url(
     db.upsert_bookmark(&record)?;
     Ok(record)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_x_status_url_handles_variants_and_rejects_invalid_hosts() {
+        let std_x = parse_x_status_url("https://x.com/xt3jas/status/18901234567890?s=20").unwrap();
+        assert_eq!(std_x.tweet_id, "18901234567890");
+        assert_eq!(std_x.author_handle.as_deref(), Some("xt3jas"));
+        assert_eq!(
+            std_x.canonical_url,
+            "https://x.com/xt3jas/status/18901234567890"
+        );
+
+        let tw_photo =
+            parse_x_status_url("https://mobile.twitter.com/karpathy/status/18909998887776/photo/1")
+                .unwrap();
+        assert_eq!(tw_photo.tweet_id, "18909998887776");
+        assert_eq!(tw_photo.author_handle.as_deref(), Some("karpathy"));
+
+        let vx = parse_x_status_url("vxtwitter.com/naval/status/18905554443332").unwrap();
+        assert_eq!(vx.tweet_id, "18905554443332");
+        assert_eq!(vx.author_handle.as_deref(), Some("naval"));
+
+        let bare = parse_x_status_url("18901234567890123").unwrap();
+        assert_eq!(bare.tweet_id, "18901234567890123");
+        assert_eq!(bare.author_handle, None);
+        assert_eq!(bare.canonical_url, "https://x.com/i/status/18901234567890123");
+
+        assert!(parse_x_status_url("").is_err());
+        assert!(parse_x_status_url("https://github.com/xt3jas/Tessel").is_err());
+        assert!(parse_x_status_url("https://x.com/xt3jas/status/notanumber").is_err());
+    }
+
+    #[test]
+    fn parse_tweet_detail_stitches_same_author_thread_and_ignores_others() {
+        let fixture: Value = serde_json::from_str(
+            r#"{
+                "data": {
+                    "threaded_conversation_with_injections_v2": {
+                        "instructions": [
+                            {
+                                "type": "TimelineAddEntries",
+                                "entries": [
+                                    {
+                                        "entryId": "tweet-2001",
+                                        "content": {
+                                            "itemContent": {
+                                                "tweet_results": {
+                                                    "result": {
+                                                        "__typename": "Tweet",
+                                                        "rest_id": "2001",
+                                                        "core": {
+                                                            "user_results": {
+                                                                "result": {
+                                                                    "legacy": {
+                                                                        "name": "Tejas",
+                                                                        "screen_name": "xt3jas"
+                                                                    }
+                                                                }
+                                                            }
+                                                        },
+                                                        "legacy": {
+                                                            "created_at": "Fri Dec 04 18:10:00 +0000 2026",
+                                                            "full_text": "1/ Why local-first apps win with Tauri + SQLite.",
+                                                            "favorite_count": 50
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "entryId": "conversationthread-1",
+                                        "content": {
+                                            "items": [
+                                                {
+                                                    "item": {
+                                                        "itemContent": {
+                                                            "tweet_results": {
+                                                                "result": {
+                                                                    "__typename": "Tweet",
+                                                                    "rest_id": "2002",
+                                                                    "core": {
+                                                                        "user_results": {
+                                                                            "result": {
+                                                                                "legacy": {
+                                                                                    "name": "Tejas",
+                                                                                    "screen_name": "xt3jas"
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    "legacy": {
+                                                                        "created_at": "Fri Dec 04 18:11:00 +0000 2026",
+                                                                        "full_text": "2/ FTS5 gives instant zero-network full-text search."
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "item": {
+                                                        "itemContent": {
+                                                            "tweet_results": {
+                                                                "result": {
+                                                                    "__typename": "Tweet",
+                                                                    "rest_id": "2099",
+                                                                    "core": {
+                                                                        "user_results": {
+                                                                            "result": {
+                                                                                "legacy": {
+                                                                                    "name": "Commenter",
+                                                                                    "screen_name": "someone_else"
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    "legacy": {
+                                                                        "created_at": "Fri Dec 04 18:12:00 +0000 2026",
+                                                                        "full_text": "Nice thread!"
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "item": {
+                                                        "itemContent": {
+                                                            "tweet_results": {
+                                                                "result": {
+                                                                    "__typename": "Tweet",
+                                                                    "rest_id": "2003",
+                                                                    "core": {
+                                                                        "user_results": {
+                                                                            "result": {
+                                                                                "legacy": {
+                                                                                    "name": "Tejas",
+                                                                                    "screen_name": "xt3jas"
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    "legacy": {
+                                                                        "created_at": "Fri Dec 04 18:13:00 +0000 2026",
+                                                                        "full_text": "3/ Combined with OS Keychain secrets, nothing leaks."
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            }"#,
+        )
+        .unwrap();
+
+        let rec = parse_tweet_detail_graphql_response(&fixture, "2001").unwrap();
+        assert_eq!(rec.external_id, "2001");
+        assert_eq!(rec.source, "paste_url");
+        assert_eq!(rec.content_type, "thread");
+
+        let replies = rec.thread_tweets.as_array().unwrap();
+        assert_eq!(replies.len(), 2);
+        assert_eq!(replies[0]["externalId"], "2002");
+        assert_eq!(replies[0]["position"], 0);
+        assert_eq!(replies[1]["externalId"], "2003");
+        assert_eq!(replies[1]["position"], 1);
+    }
+
+    #[test]
+    fn parse_syndication_and_oembed_produce_paste_url_records() {
+        let syn_payload: Value = serde_json::from_str(
+            r#"{
+                "id_str": "18907778889990",
+                "text": "Deep dive on Obsidian Markdown sync https://t.co/abc",
+                "created_at": "Thu Dec 03 10:00:00 +0000 2026",
+                "favorite_count": 88,
+                "conversation_count": 4,
+                "user": {
+                    "name": "Tessel Author",
+                    "screen_name": "tesseldev",
+                    "profile_image_url_https": "https://pbs.twimg.com/profile_images/2/av.jpg"
+                },
+                "entities": {
+                    "urls": [
+                        {
+                            "url": "https://t.co/abc",
+                            "expanded_url": "https://obsidian.md/plugins",
+                            "display_url": "obsidian.md/plugins"
+                        }
+                    ]
+                },
+                "mediaDetails": [
+                    {
+                        "id_str": "m99",
+                        "type": "photo",
+                        "media_url_https": "https://pbs.twimg.com/media/obsidian.png"
+                    }
+                ],
+                "quoted_tweet": {
+                    "id_str": "18900001112223",
+                    "text": "Markdown outlives apps.",
+                    "user": { "name": "Steph", "screen_name": "kepano" }
+                }
+            }"#,
+        )
+        .unwrap();
+
+        let syn_rec = parse_syndication_tweet_response(&syn_payload).unwrap();
+        assert_eq!(syn_rec.source, "paste_url");
+        assert_eq!(syn_rec.author_handle, "tesseldev");
+        assert_eq!(syn_rec.like_count, Some(88));
+        assert_eq!(syn_rec.links[0]["domain"], "obsidian.md");
+        assert_eq!(syn_rec.media[0]["url"], "https://pbs.twimg.com/media/obsidian.png");
+        assert_eq!(syn_rec.quote.as_ref().unwrap()["authorHandle"], "kepano");
+
+        let parsed_url = parse_x_status_url("https://x.com/kepano/status/18900001112223").unwrap();
+        let oembed_payload = json!({
+            "author_name": "Steph",
+            "author_url": "https://twitter.com/kepano",
+            "html": "<blockquote><p>File over app &amp; local ownership.</p></blockquote>"
+        });
+        let oembed_rec = parse_oembed_fallback_response(&oembed_payload, &parsed_url).unwrap();
+        assert_eq!(oembed_rec.source, "paste_url");
+        assert_eq!(oembed_rec.external_id, "18900001112223");
+        assert_eq!(oembed_rec.author_handle, "kepano");
+        assert_eq!(oembed_rec.text, "File over app & local ownership.");
+    }
+}
