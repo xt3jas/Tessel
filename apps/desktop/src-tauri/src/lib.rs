@@ -1,20 +1,24 @@
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
+use tauri::Manager;
 
+pub mod db;
 pub mod secrets;
 pub mod tray;
 
+use db::Database;
 use secrets::{OsKeychainStore, SecretStore};
 
 /// Shared application state managed by Tauri across all IPC handlers.
 pub struct AppState {
     pub secrets: Arc<dyn SecretStore>,
+    pub db: Arc<Database>,
 }
 
 impl AppState {
-    pub fn new(secrets: Arc<dyn SecretStore>) -> Self {
-        Self { secrets }
+    pub fn new(secrets: Arc<dyn SecretStore>, db: Arc<Database>) -> Self {
+        Self { secrets, db }
     }
 }
 
@@ -46,12 +50,18 @@ pub use commands::get_app_info;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let state = AppState::new(Arc::new(OsKeychainStore::new()));
-
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .manage(state)
         .setup(|app| {
+            let app_data_dir = app.path().app_data_dir()?;
+            let db_path = app_data_dir.join("tessel.db");
+            let db = Database::open_file(&db_path)
+                .map_err(|err| std::io::Error::new(std::io::ErrorKind::Other, err.to_string()))?;
+
+            app.manage(AppState::new(
+                Arc::new(OsKeychainStore::new()),
+                Arc::new(db),
+            ));
             tray::setup_tray(app)?;
             Ok(())
         })
@@ -61,6 +71,22 @@ pub fn run() {
             secrets::keychain::delete_ai_api_key,
             secrets::keychain::get_secrets_status,
             secrets::keychain::clear_x_session,
+            db::commands::db_get_library_snapshot,
+            db::commands::db_upsert_bookmarks_batch,
+            db::commands::db_upsert_bookmark,
+            db::commands::db_soft_delete_bookmark,
+            db::commands::db_search_bookmarks,
+            db::commands::db_upsert_topic,
+            db::commands::db_upsert_tag,
+            db::commands::db_upsert_collection,
+            db::commands::db_upsert_highlight,
+            db::commands::db_soft_delete_highlight,
+            db::commands::db_upsert_smart_rule,
+            db::commands::db_upsert_embedding,
+            db::commands::db_get_setting,
+            db::commands::db_set_setting,
+            db::commands::db_save_identity_pack,
+            db::commands::db_list_identity_packs,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tessel desktop application");

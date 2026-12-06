@@ -1,6 +1,16 @@
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+/// Generates a time-ordered UUIDv7 string for E2EE-sync-ready local records.
+pub fn new_uuid_v7() -> String {
+    uuid::Uuid::now_v7().to_string()
+}
+
+/// Returns the current UTC timestamp formatted as RFC 3339 / ISO-8601 (`...Z`).
+pub fn now_iso_utc() -> String {
+    chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+}
+
 #[derive(Debug, Error)]
 pub enum DbError {
     #[error("SQLite error: {0}")]
