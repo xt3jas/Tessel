@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene:
+    name: Repository Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure no databases, secrets, or env files are tracked
+        run: |
+          forbidden=$(git ls-files | grep -E '(\.db$|\.db-wal$|\.db-shm$|\.sqlite$|\.sqlite3$|^\.env$|\.env\.|\.tessel-export)' | grep -v '\.env\.example$' || true)
+          if [ -n "$forbidden" ]; then
+            echo "::error::Forbidden local database, secret, or env files are tracked in git:"
+            echo "$forbidden"
+            exit 1
+          fi
+          echo "Hygiene check passed."
+
+  typescript:
+    name: TypeScript & Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies (when lockfile exists)
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            echo "No package-lock.json yet; skipping npm ci."
+          fi
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build workspaces
+        run: npm run build
+
+  rust:
+    name: Rust & Tauri Backend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check for Rust crate
+        id: check_rust
+        run: |
+          if [ -f apps/desktop/src-tauri/Cargo.toml ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "apps/desktop/src-tauri/Cargo.toml not present yet; skipping Rust checks."
+          fi
+
+      - name: Install Linux Tauri system dependencies
+        if: steps.check_rust.outputs.exists == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libsecret-1-dev
+
+      - name: Setup Rust toolchain
+        if: steps.check_rust.outputs.exists == 'true'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        if: steps.check_rust.outputs.exists == 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+
+      - name: Run Rust unit tests
+        if: steps.check_rust.outputs.exists == 'true'
+        run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
