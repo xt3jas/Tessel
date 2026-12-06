@@ -1,5 +1,6 @@
 pub mod commands;
 pub mod login_window;
+pub mod paste_url;
 pub mod source;
 pub mod x_session;
 

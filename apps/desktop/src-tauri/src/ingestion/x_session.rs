@@ -19,10 +19,10 @@ use super::source::{BookmarkSource, IngestionError, SyncPage};
 pub const X_PUBLIC_BEARER_TOKEN: &str = "AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA";
 pub const DEFAULT_BOOKMARKS_QUERY_ID: &str = "-LGfdImkePPQETSrBotd5A";
 const X_BOOKMARKS_PAGE_URL: &str = "https://x.com/i/bookmarks";
-const WEB_USER_AGENT: &str =
+pub(crate) const WEB_USER_AGENT: &str =
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-const BOOKMARKS_FEATURES_JSON: &str = r#"{"graphql_timeline_v2_bookmark_timeline":true,"rweb_tipjar_consumption_enabled":true,"responsive_web_graphql_exclude_directive_enabled":true,"verified_phone_label_enabled":false,"creator_subscriptions_tweet_preview_api_enabled":true,"responsive_web_graphql_timeline_navigation_enabled":true,"responsive_web_graphql_skip_user_profile_image_extensions_enabled":false,"communities_web_enable_tweet_community_results_fetch":true,"c9s_tweet_anatomy_moderator_badge_enabled":true,"articles_preview_enabled":true,"responsive_web_edit_tweet_api_enabled":true,"graphql_is_translatable_rweb_tweet_is_translatable_enabled":true,"view_counts_everywhere_api_enabled":true,"longform_notetweets_consumption_enabled":true,"responsive_web_twitter_article_tweet_consumption_enabled":true,"tweet_awards_web_tipping_enabled":false,"creator_subscriptions_quote_tweet_preview_enabled":false,"freedom_of_speech_not_reach_fetch_enabled":true,"standardized_nudges_misinfo":true,"tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled":true,"rweb_video_timestamps_enabled":true,"longform_notetweets_rich_text_read_enabled":true,"longform_notetweets_inline_media_enabled":true,"responsive_web_enhance_cards_enabled":false}"#;
+pub(crate) const BOOKMARKS_FEATURES_JSON: &str = r#"{"graphql_timeline_v2_bookmark_timeline":true,"rweb_tipjar_consumption_enabled":true,"responsive_web_graphql_exclude_directive_enabled":true,"verified_phone_label_enabled":false,"creator_subscriptions_tweet_preview_api_enabled":true,"responsive_web_graphql_timeline_navigation_enabled":true,"responsive_web_graphql_skip_user_profile_image_extensions_enabled":false,"communities_web_enable_tweet_community_results_fetch":true,"c9s_tweet_anatomy_moderator_badge_enabled":true,"articles_preview_enabled":true,"responsive_web_edit_tweet_api_enabled":true,"graphql_is_translatable_rweb_tweet_is_translatable_enabled":true,"view_counts_everywhere_api_enabled":true,"longform_notetweets_consumption_enabled":true,"responsive_web_twitter_article_tweet_consumption_enabled":true,"tweet_awards_web_tipping_enabled":false,"creator_subscriptions_quote_tweet_preview_enabled":false,"freedom_of_speech_not_reach_fetch_enabled":true,"standardized_nudges_misinfo":true,"tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled":true,"rweb_video_timestamps_enabled":true,"longform_notetweets_rich_text_read_enabled":true,"longform_notetweets_inline_media_enabled":true,"responsive_web_enhance_cards_enabled":false}"#;
 
 /// Extracts a GraphQL `queryId` for `operation_name` from X's minified client-web JS bundle.
 pub fn extract_query_id_from_js_bundle(js_source: &str, operation_name: &str) -> Option<String> {
@@ -78,7 +78,7 @@ pub fn parse_twitter_timestamp(raw: &str) -> Option<String> {
     None
 }
 
-fn normalize_domain_from_url(raw_url: &str) -> Option<String> {
+pub(crate) fn normalize_domain_from_url(raw_url: &str) -> Option<String> {
     let parsed = Url::parse(raw_url).ok()?;
     let host = parsed.host_str()?.to_ascii_lowercase();
     Some(host.trim_start_matches("www.").to_string())
@@ -320,7 +320,7 @@ fn extract_quote(tweet_node: &Value) -> Option<Value> {
     Some(obj)
 }
 
-fn infer_content_type(
+pub(crate) fn infer_content_type(
     text: &str,
     media: &[Value],
     links: &[Value],
@@ -370,7 +370,11 @@ fn infer_content_type(
     "tweet"
 }
 
-fn parse_tweet_entry(tweet_node: &Value, now: &str) -> Option<BookmarkRecord> {
+pub(crate) fn parse_tweet_entry_with_source(
+    tweet_node: &Value,
+    now: &str,
+    source: &str,
+) -> Option<BookmarkRecord> {
     let tweet = unwrap_tweet_result(tweet_node)?;
     let external_id = tweet.get("rest_id").and_then(Value::as_str)?.to_string();
     let legacy = tweet.get("legacy")?;
@@ -421,7 +425,7 @@ fn parse_tweet_entry(tweet_node: &Value, now: &str) -> Option<BookmarkRecord> {
         collection_ids: Vec::new(),
         read_state: "inbox".to_string(),
         is_pinned: false,
-        source: "x_session".to_string(),
+        source: source.to_string(),
         bookmarked_at: now.to_string(),
         tweet_created_at,
         like_count: legacy.get("favorite_count").and_then(Value::as_i64),
@@ -432,6 +436,10 @@ fn parse_tweet_entry(tweet_node: &Value, now: &str) -> Option<BookmarkRecord> {
         updated_at: now.to_string(),
         deleted_at: None,
     })
+}
+
+fn parse_tweet_entry(tweet_node: &Value, now: &str) -> Option<BookmarkRecord> {
+    parse_tweet_entry_with_source(tweet_node, now, "x_session")
 }
 
 /// Parses X's GraphQL `Bookmarks` timeline payload into a `SyncPage`.
@@ -505,6 +513,78 @@ pub fn parse_bookmarks_graphql_response(body: &Value) -> Result<SyncPage, Ingest
     })
 }
 
+/// Loads X web-session `auth_token` and `ct0` cookies from the SecretStore.
+pub(crate) fn load_x_session_cookies(
+    secrets: &dyn SecretStore,
+) -> Result<XSessionCookies, IngestionError> {
+    let auth_token = secrets
+        .get(&SecretKey::XSessionAuthToken)
+        .map_err(|e| IngestionError::MissingCredentials(e.to_string()))?
+        .ok_or_else(|| {
+            IngestionError::MissingCredentials("X session auth_token not found".to_string())
+        })?;
+    let ct0 = secrets
+        .get(&SecretKey::XSessionCt0)
+        .map_err(|e| IngestionError::MissingCredentials(e.to_string()))?
+        .ok_or_else(|| {
+            IngestionError::MissingCredentials("X session ct0 CSRF token not found".to_string())
+        })?;
+
+    Ok(XSessionCookies { auth_token, ct0 })
+}
+
+/// Discovers a GraphQL `queryId` for `operation_name` from X's client-web JS bundles.
+pub(crate) async fn discover_operation_query_id(
+    client: &reqwest::Client,
+    cookies: &XSessionCookies,
+    operation_name: &str,
+) -> Result<String, IngestionError> {
+    let cookie_header = format!("auth_token={}; ct0={}", cookies.auth_token, cookies.ct0);
+    let html = client
+        .get(X_BOOKMARKS_PAGE_URL)
+        .header(USER_AGENT, WEB_USER_AGENT)
+        .header(COOKIE, cookie_header)
+        .send()
+        .await
+        .map_err(|e| IngestionError::Network(e.to_string()))?
+        .text()
+        .await
+        .map_err(|e| IngestionError::Network(e.to_string()))?;
+
+    let bundle_re = Regex::new(
+        r#"https://abs\.twimg\.com/responsive-web/client-web[^"'\s<>]+\.js"#,
+    )
+    .map_err(|e| IngestionError::QueryIdUnavailable(e.to_string()))?;
+
+    let mut bundle_urls: Vec<String> = bundle_re
+        .find_iter(&html)
+        .map(|m| m.as_str().to_string())
+        .collect();
+    bundle_urls.sort_by_key(|u| if u.contains("main.") { 0 } else { 1 });
+    bundle_urls.dedup();
+
+    for bundle_url in bundle_urls.into_iter().take(5) {
+        let Ok(resp) = client
+            .get(&bundle_url)
+            .header(USER_AGENT, WEB_USER_AGENT)
+            .send()
+            .await
+        else {
+            continue;
+        };
+        let Ok(js_source) = resp.text().await else {
+            continue;
+        };
+        if let Some(found_id) = extract_query_id_from_js_bundle(&js_source, operation_name) {
+            return Ok(found_id);
+        }
+    }
+
+    Err(IngestionError::QueryIdUnavailable(format!(
+        "{operation_name} operation was not found in X client-web JS bundles"
+    )))
+}
+
 /// Authenticated X web-session GraphQL `Bookmarks` source using cookies from OS Keychain.
 pub struct XSessionSource {
     secrets: Arc<dyn SecretStore>,
@@ -525,22 +605,7 @@ impl XSessionSource {
     }
 
     fn load_cookies(&self) -> Result<XSessionCookies, IngestionError> {
-        let auth_token = self
-            .secrets
-            .get(&SecretKey::XSessionAuthToken)
-            .map_err(|e| IngestionError::MissingCredentials(e.to_string()))?
-            .ok_or_else(|| {
-                IngestionError::MissingCredentials("X session auth_token not found".to_string())
-            })?;
-        let ct0 = self
-            .secrets
-            .get(&SecretKey::XSessionCt0)
-            .map_err(|e| IngestionError::MissingCredentials(e.to_string()))?
-            .ok_or_else(|| {
-                IngestionError::MissingCredentials("X session ct0 CSRF token not found".to_string())
-            })?;
-
-        Ok(XSessionCookies { auth_token, ct0 })
+        load_x_session_cookies(self.secrets.as_ref())
     }
 
     async fn execute_bookmarks_request(
@@ -588,55 +653,11 @@ impl XSessionSource {
         &self,
         cookies: &XSessionCookies,
     ) -> Result<String, IngestionError> {
-        let cookie_header = format!("auth_token={}; ct0={}", cookies.auth_token, cookies.ct0);
-        let html = self
-            .client
-            .get(X_BOOKMARKS_PAGE_URL)
-            .header(USER_AGENT, WEB_USER_AGENT)
-            .header(COOKIE, cookie_header)
-            .send()
-            .await
-            .map_err(|e| IngestionError::Network(e.to_string()))?
-            .text()
-            .await
-            .map_err(|e| IngestionError::Network(e.to_string()))?;
-
-        let bundle_re = Regex::new(
-            r#"https://abs\.twimg\.com/responsive-web/client-web[^"'\s<>]+\.js"#,
-        )
-        .map_err(|e| IngestionError::QueryIdUnavailable(e.to_string()))?;
-
-        let mut bundle_urls: Vec<String> = bundle_re
-            .find_iter(&html)
-            .map(|m| m.as_str().to_string())
-            .collect();
-        bundle_urls.sort_by_key(|u| if u.contains("main.") { 0 } else { 1 });
-        bundle_urls.dedup();
-
-        for bundle_url in bundle_urls.into_iter().take(5) {
-            let Ok(resp) = self
-                .client
-                .get(&bundle_url)
-                .header(USER_AGENT, WEB_USER_AGENT)
-                .send()
-                .await
-            else {
-                continue;
-            };
-            let Ok(js_source) = resp.text().await else {
-                continue;
-            };
-            if let Some(found_id) = extract_query_id_from_js_bundle(&js_source, "Bookmarks") {
-                if let Ok(mut guard) = self.query_id.write() {
-                    *guard = found_id.clone();
-                }
-                return Ok(found_id);
-            }
+        let found_id = discover_operation_query_id(&self.client, cookies, "Bookmarks").await?;
+        if let Ok(mut guard) = self.query_id.write() {
+            *guard = found_id.clone();
         }
-
-        Err(IngestionError::QueryIdUnavailable(
-            "Bookmarks operation was not found in X client-web JS bundles".to_string(),
-        ))
+        Ok(found_id)
     }
 }
 
