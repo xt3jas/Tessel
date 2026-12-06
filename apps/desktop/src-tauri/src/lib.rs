@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use tauri::Manager;
 
 pub mod db;
+pub mod ingestion;
 pub mod secrets;
 pub mod tray;
 
@@ -87,6 +88,10 @@ pub fn run() {
             db::commands::db_set_setting,
             db::commands::db_save_identity_pack,
             db::commands::db_list_identity_packs,
+            ingestion::commands::open_x_login_window,
+            ingestion::commands::close_x_login_window,
+            ingestion::commands::save_x_session_cookies,
+            ingestion::commands::sync_x_bookmarks_now,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tessel desktop application");
