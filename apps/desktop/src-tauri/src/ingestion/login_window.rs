@@ -115,3 +115,28 @@ pub fn close_x_login_webview(app: &tauri::AppHandle) -> Result<(), String> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extract_x_cookies_requires_both_non_empty_auth_token_and_ct0() {
+        assert_eq!(extract_x_cookies_from_pairs([("auth_token", "abc")]), None);
+        assert_eq!(extract_x_cookies_from_pairs([("ct0", "xyz")]), None);
+        assert_eq!(
+            extract_x_cookies_from_pairs([("auth_token", "  "), ("ct0", "xyz")]),
+            None
+        );
+
+        let extracted = extract_x_cookies_from_pairs([
+            ("guest_id", "v1%3A123"),
+            ("auth_token", " token-123 "),
+            ("ct0", " csrf-456 "),
+        ])
+        .expect("both cookies present");
+
+        assert_eq!(extracted.auth_token, "token-123");
+        assert_eq!(extracted.ct0, "csrf-456");
+    }
+}

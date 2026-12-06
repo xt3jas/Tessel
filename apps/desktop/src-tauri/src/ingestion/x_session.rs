@@ -697,3 +697,237 @@ impl BookmarkSource for XSessionSource {
         parse_bookmarks_graphql_response(&body)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_twitter_timestamp_normalizes_to_utc_iso8601() {
+        assert_eq!(
+            parse_twitter_timestamp("Fri Dec 04 18:10:00 +0000 2026").as_deref(),
+            Some("2026-12-04T18:10:00Z")
+        );
+        assert_eq!(
+            parse_twitter_timestamp("2026-12-06T12:30:00+05:30").as_deref(),
+            Some("2026-12-06T07:00:00Z")
+        );
+        assert_eq!(parse_twitter_timestamp("   "), None);
+    }
+
+    #[test]
+    fn extract_query_id_from_js_bundle_handles_both_key_orderings() {
+        let bundle_forward =
+            r#"e.exports={queryId:"AbCd_1234-xyz",operationName:"Bookmarks",operationType:"query"}"#;
+        assert_eq!(
+            extract_query_id_from_js_bundle(bundle_forward, "Bookmarks").as_deref(),
+            Some("AbCd_1234-xyz")
+        );
+
+        let bundle_reverse =
+            r#"operationName:'Bookmarks',queryId:'ZyXw9876_id',metadata:{}"#;
+        assert_eq!(
+            extract_query_id_from_js_bundle(bundle_reverse, "Bookmarks").as_deref(),
+            Some("ZyXw9876_id")
+        );
+
+        assert_eq!(
+            extract_query_id_from_js_bundle(bundle_forward, "HomeTimeline"),
+            None
+        );
+    }
+
+    #[test]
+    fn parse_bookmarks_graphql_response_handles_visibility_notetweet_media_quote_and_cursor() {
+        let fixture: Value = serde_json::from_str(
+            r#"{
+                "data": {
+                    "bookmark_timeline_v2": {
+                        "timeline": {
+                            "instructions": [
+                                {
+                                    "type": "TimelineAddEntries",
+                                    "entries": [
+                                        {
+                                            "entryId": "tweet-1890001",
+                                            "content": {
+                                                "itemContent": {
+                                                    "tweet_results": {
+                                                        "result": {
+                                                            "__typename": "TweetWithVisibilityResults",
+                                                            "tweet": {
+                                                                "rest_id": "1890001",
+                                                                "core": {
+                                                                    "user_results": {
+                                                                        "result": {
+                                                                            "core": {
+                                                                                "name": "Tejas",
+                                                                                "screen_name": "xt3jas"
+                                                                            },
+                                                                            "avatar": {
+                                                                                "image_url": "https://pbs.twimg.com/profile_images/1/avatar.jpg"
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "views": { "count": "4250" },
+                                                                "note_tweet": {
+                                                                    "note_tweet_results": {
+                                                                        "result": {
+                                                                            "text": "Long-form note_tweet text exceeding 280 characters explaining how Tessel syncs X bookmarks locally into SQLite FTS5 with zero telemetry and optional Obsidian vault mirroring.",
+                                                                            "entity_set": {
+                                                                                "urls": [
+                                                                                    {
+                                                                                        "url": "https://t.co/gh1",
+                                                                                        "expanded_url": "https://www.github.com/xt3jas/Tessel",
+                                                                                        "display_url": "github.com/xt3jas/Tessel"
+                                                                                    }
+                                                                                ]
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "legacy": {
+                                                                    "created_at": "Fri Dec 04 18:10:00 +0000 2026",
+                                                                    "full_text": "Truncated text...",
+                                                                    "favorite_count": 120,
+                                                                    "retweet_count": 18,
+                                                                    "reply_count": 7,
+                                                                    "entities": { "urls": [] },
+                                                                    "extended_entities": {
+                                                                        "media": [
+                                                                            {
+                                                                                "id_str": "m1",
+                                                                                "type": "photo",
+                                                                                "media_url_https": "https://pbs.twimg.com/media/shot.png",
+                                                                                "original_info": { "width": 1200, "height": 800 },
+                                                                                "ext_alt_text": "Tessel screenshot"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "quoted_status_result": {
+                                                                    "result": {
+                                                                        "__typename": "Tweet",
+                                                                        "rest_id": "1890000",
+                                                                        "core": {
+                                                                            "user_results": {
+                                                                                "result": {
+                                                                                    "legacy": {
+                                                                                        "name": "Tauri",
+                                                                                        "screen_name": "TauriApps"
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "legacy": {
+                                                                            "created_at": "Thu Dec 03 10:00:00 +0000 2026",
+                                                                            "full_text": "Tauri 2 native desktop."
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "entryId": "tweet-1890002",
+                                            "content": {
+                                                "itemContent": {
+                                                    "tweet_results": {
+                                                        "result": {
+                                                            "__typename": "Tweet",
+                                                            "rest_id": "1890002",
+                                                            "core": {
+                                                                "user_results": {
+                                                                    "result": {
+                                                                        "legacy": {
+                                                                            "name": "Video Demo",
+                                                                            "screen_name": "videodev"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            },
+                                                            "legacy": {
+                                                                "created_at": "Fri Dec 04 19:00:00 +0000 2026",
+                                                                "full_text": "Shader animation demo",
+                                                                "extended_entities": {
+                                                                    "media": [
+                                                                        {
+                                                                            "id_str": "vid1",
+                                                                            "type": "video",
+                                                                            "media_url_https": "https://pbs.twimg.com/ext_tw_video_thumb/1.jpg",
+                                                                            "video_info": {
+                                                                                "duration_millis": 15000,
+                                                                                "variants": [
+                                                                                    { "content_type": "application/x-mpegURL", "url": "https://video.twimg.com/1.m3u8" },
+                                                                                    { "bitrate": 832000, "content_type": "video/mp4", "url": "https://video.twimg.com/low.mp4" },
+                                                                                    { "bitrate": 2176000, "content_type": "video/mp4", "url": "https://video.twimg.com/high.mp4" }
+                                                                                ]
+                                                                            }
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "entryId": "tweet-tombstone",
+                                            "content": {
+                                                "itemContent": {
+                                                    "tweet_results": {
+                                                        "result": {
+                                                            "__typename": "TweetTombstone"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "entryId": "cursor-bottom-123",
+                                            "content": {
+                                                "cursorType": "Bottom",
+                                                "value": "DAABCgAB-next-cursor-xyz"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                }
+            }"#,
+        )
+        .unwrap();
+
+        let page = parse_bookmarks_graphql_response(&fixture).unwrap();
+        assert_eq!(page.next_cursor.as_deref(), Some("DAABCgAB-next-cursor-xyz"));
+        assert_eq!(page.bookmarks.len(), 2);
+
+        let first = &page.bookmarks[0];
+        assert_eq!(first.external_id, "1890001");
+        assert_eq!(first.tweet_created_at.as_deref(), Some("2026-12-04T18:10:00Z"));
+        assert_eq!(first.author_handle, "xt3jas");
+        assert!(first.text.starts_with("Long-form note_tweet text"));
+        assert_eq!(first.content_type, "repo");
+        assert_eq!(first.view_count, Some(4250));
+        assert_eq!(first.like_count, Some(120));
+        assert_eq!(first.links[0]["domain"], "github.com");
+        assert_eq!(first.media[0]["type"], "image");
+        assert_eq!(
+            first.quote.as_ref().unwrap()["authorHandle"],
+            "TauriApps"
+        );
+
+        let second = &page.bookmarks[1];
+        assert_eq!(second.external_id, "1890002");
+        assert_eq!(second.content_type, "video");
+        assert_eq!(second.media[0]["url"], "https://video.twimg.com/high.mp4");
+        assert_eq!(second.media[0]["durationMs"], 15000);
+    }
+}
