@@ -1,5 +1,6 @@
 import type {
   AIProviderId,
+  ArticleCache,
   Bookmark,
   Collection,
   Highlight,
@@ -147,6 +148,14 @@ export interface TesselBridge {
   getSyncSchedulerStatus(): Promise<SchedulerStatus>;
   configureSyncScheduler(config: SchedulerConfig): Promise<SchedulerStatus>;
   triggerBackgroundSyncNow(maxPages?: number): Promise<SyncSummary>;
+
+  // Reader unfurling
+  getCachedArticle(bookmarkId: string): Promise<ArticleCache | null>;
+  unfurlArticle(
+    bookmarkId: string,
+    url: string,
+    forceRefresh?: boolean,
+  ): Promise<ArticleCache>;
 
   // Native dialogs & events
   pickDirectory(title?: string): Promise<string | null>;

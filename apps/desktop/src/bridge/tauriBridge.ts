@@ -13,7 +13,7 @@ import type {
   SyncSummary,
   TesselBridge,
 } from './types.js';
-import type { Bookmark, IdentityPack, SearchResult } from '@tessel/core';
+import type { ArticleCache, Bookmark, IdentityPack, SearchResult } from '@tessel/core';
 
 /** Detects whether the app is running inside a live Tauri 2 native desktop WebView. */
 export function isTauriRuntime(): boolean {
@@ -84,6 +84,11 @@ export function createTauriNativeBridge(): TesselBridge {
       invoke<SchedulerStatus>('configure_sync_scheduler', { config }),
     triggerBackgroundSyncNow: (maxPages) =>
       invoke<SyncSummary>('trigger_background_sync_now', { maxPages }),
+
+    getCachedArticle: (bookmarkId) =>
+      invoke<ArticleCache | null>('reader_get_cached_article', { bookmarkId }),
+    unfurlArticle: (bookmarkId, url, forceRefresh = false) =>
+      invoke<ArticleCache>('reader_unfurl_article', { bookmarkId, url, forceRefresh }),
 
     pickDirectory: async (title = 'Select Folder') => {
       const selected = await openNativeDialog({

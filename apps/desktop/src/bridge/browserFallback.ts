@@ -1,4 +1,5 @@
 import type {
+  ArticleCache,
   Bookmark,
   Collection,
   Highlight,
@@ -40,6 +41,7 @@ interface PersistedBrowserStore {
   highlights: Highlight[];
   smartRules: SmartRule[];
   identityPacks: IdentityPack[];
+  articleCache: Record<string, ArticleCache>;
   embeddings: Record<string, number[]>;
   settings: Record<string, unknown>;
   scheduler: SchedulerStatus;
@@ -55,6 +57,7 @@ function createEmptyStore(): PersistedBrowserStore {
     highlights: [],
     smartRules: [],
     identityPacks: [],
+    articleCache: {},
     embeddings: {},
     settings: {},
     scheduler: {
@@ -103,6 +106,7 @@ function loadPersistedStore(persist: boolean): PersistedBrowserStore {
         ? parsed.identityPacks
         : base.identityPacks,
       embeddings: parsed.embeddings ?? base.embeddings,
+      articleCache: parsed.articleCache ?? base.articleCache,
       settings: parsed.settings ?? base.settings,
       scheduler: parsed.scheduler ? { ...base.scheduler, ...parsed.scheduler } : base.scheduler,
     };
@@ -753,6 +757,54 @@ export function createBrowserFallbackBridge(options?: { persist?: boolean }): Te
       savePersistedStore(store, persist);
       emit('tessel://sync-completed', summary);
       return summary;
+    },
+
+    async getCachedArticle(bookmarkId: string): Promise<ArticleCache | null> {
+      return store.articleCache[bookmarkId] ?? null;
+    },
+
+    async unfurlArticle(
+      bookmarkId: string,
+      url: string,
+      forceRefresh = false,
+    ): Promise<ArticleCache> {
+      const existing = store.articleCache[bookmarkId];
+      if (!forceRefresh && existing && existing.url === url) {
+        return existing;
+      }
+
+      const parsedUrl = new URL(url);
+      const bm = store.bookmarks.find((item) => item.id === bookmarkId);
+      const matchedLink = bm?.links.find(
+        (l) => l.expandedUrl === url || l.url === url,
+      );
+      const siteName = parsedUrl.hostname.replace(/^www\./, '');
+      const title =
+        matchedLink?.title ?? bm?.summary ?? `Article from ${siteName}`;
+      const markdownContent = [
+        `# ${title}`,
+        '',
+        bm?.text ?? `Saved external reference from ${url}.`,
+        '',
+        '## Key Takeaways',
+        '',
+        '- Extracted locally into Tessel Reader Mode without tracking scripts or popups.',
+        `- Original URL: ${url}`,
+      ].join('\n');
+
+      const record: ArticleCache = {
+        bookmarkId,
+        url,
+        title,
+        byline: bm?.authorName,
+        siteName,
+        markdownContent,
+        readingTimeMin: 3,
+        fetchedAt: new Date().toISOString(),
+      };
+      store.articleCache[bookmarkId] = record;
+      savePersistedStore(store, persist);
+      return record;
     },
 
     async pickDirectory(): Promise<string | null> {
