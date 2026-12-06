@@ -58,6 +58,10 @@ export function HighlightPanel({
   const [editingNoteValue, setEditingNoteValue] = useState('');
 
   useEffect(() => {
+    setScope(defaultScope);
+  }, [defaultScope]);
+
+  useEffect(() => {
     if (prefilledSelection.trim().length > 0) {
       setSelectedText(prefilledSelection.trim());
       setScope(defaultScope);

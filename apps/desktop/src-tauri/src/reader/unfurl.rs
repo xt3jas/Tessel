@@ -422,3 +422,157 @@ pub async fn unfurl_article_for_bookmark(
     db.upsert_article_cache(&record)?;
     Ok(record)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::models::new_uuid_v7;
+    use crate::db::BookmarkRecord;
+    use serde_json::json;
+
+    #[test]
+    fn validate_article_url_allows_public_https_and_blocks_private_or_local_hosts() {
+        assert!(validate_article_url("https://www.inkandswitch.com/local-first/").is_ok());
+        assert!(validate_article_url("http://example.org/post?id=1").is_ok());
+
+        for bad in [
+            "",
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "http://localhost:8080/secret",
+            "http://127.0.0.1/admin",
+            "http://169.254.169.254/latest/meta-data/",
+            "http://10.0.0.5/internal",
+            "http://192.168.1.1/router",
+            "http://[::1]:3000/",
+        ] {
+            assert!(
+                validate_article_url(bad).is_err(),
+                "expected `{bad}` to be rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn extract_readable_article_strips_noise_prefers_article_and_formats_markdown() {
+        let html = r#"<!doctype html>
+        <html>
+          <head>
+            <title>Site Wrapper Title</title>
+            <meta property="og:title" content="Local-First Software Deep Dive" />
+            <meta name="author" content="Martin Kleppmann" />
+            <meta property="og:site_name" content="Ink &amp; Switch" />
+            <meta property="og:image" content="https://www.inkandswitch.com/hero.png" />
+          </head>
+          <body>
+            <nav>Home | Pricing | Login</nav>
+            <script>window.__tracking = "strip-me";</script>
+            <article>
+              <h1>Local-First Software</h1>
+              <p>Software should store user data locally in SQLite first &amp; sync later.</p>
+              <blockquote>File over app ensures knowledge outlives vendors.</blockquote>
+              <ul>
+                <li>Zero network latency</li>
+                <li>Offline resilience</li>
+              </ul>
+            </article>
+            <footer>Copyright Noise Footer</footer>
+          </body>
+        </html>"#;
+
+        let article = extract_readable_article(
+            html,
+            "https://www.inkandswitch.com/local-first/",
+            "bm-001",
+        )
+        .unwrap();
+
+        assert_eq!(article.bookmark_id, "bm-001");
+        assert_eq!(article.title, "Local-First Software Deep Dive");
+        assert_eq!(article.byline.as_deref(), Some("Martin Kleppmann"));
+        assert_eq!(article.site_name.as_deref(), Some("Ink & Switch"));
+        assert_eq!(
+            article.hero_image_url.as_deref(),
+            Some("https://www.inkandswitch.com/hero.png")
+        );
+        assert!(article.reading_time_min >= 1);
+
+        assert!(article.markdown_content.contains("# Local-First Software"));
+        assert!(article
+            .markdown_content
+            .contains("store user data locally in SQLite first & sync later."));
+        assert!(article
+            .markdown_content
+            .contains("> File over app ensures knowledge outlives vendors."));
+        assert!(article.markdown_content.contains("- Zero network latency"));
+        assert!(!article.markdown_content.contains("strip-me"));
+        assert!(!article.markdown_content.contains("Pricing"));
+        assert!(!article.markdown_content.contains("Copyright Noise Footer"));
+    }
+
+    #[test]
+    fn article_cache_persists_and_updates_in_sqlite() {
+        let db = Database::open_in_memory().unwrap();
+        let bm_id = new_uuid_v7();
+        let now = now_iso_utc();
+        db.upsert_bookmark(&BookmarkRecord {
+            id: bm_id.clone(),
+            external_id: "1890001".to_string(),
+            url: "https://x.com/inkandswitch/status/1890001".to_string(),
+            author_name: "Ink & Switch".to_string(),
+            author_handle: "inkandswitch".to_string(),
+            author_avatar_url: None,
+            text: "Local-first architecture essay".to_string(),
+            summary: None,
+            content_type: "article".to_string(),
+            media: json!([]),
+            links: json!([]),
+            quote: None,
+            thread_tweets: json!([]),
+            topic_id: None,
+            tag_ids: vec![],
+            collection_ids: vec![],
+            read_state: "inbox".to_string(),
+            is_pinned: false,
+            source: "demo".to_string(),
+            bookmarked_at: now.clone(),
+            tweet_created_at: Some(now.clone()),
+            like_count: Some(10),
+            repost_count: Some(2),
+            reply_count: Some(0),
+            view_count: Some(100),
+            created_at: now.clone(),
+            updated_at: now.clone(),
+            deleted_at: None,
+        })
+        .unwrap();
+
+        assert_eq!(db.get_article_cache(&bm_id).unwrap(), None);
+
+        let initial = ArticleCacheRecord {
+            bookmark_id: bm_id.clone(),
+            url: "https://www.inkandswitch.com/local-first/".to_string(),
+            title: "Local-First Software".to_string(),
+            byline: Some("Ink & Switch".to_string()),
+            site_name: Some("inkandswitch.com".to_string()),
+            hero_image_url: None,
+            markdown_content: "Initial body".to_string(),
+            reading_time_min: 4,
+            fetched_at: now.clone(),
+        };
+        db.upsert_article_cache(&initial).unwrap();
+        let loaded = db.get_article_cache(&bm_id).unwrap().unwrap();
+        assert_eq!(loaded.title, "Local-First Software");
+        assert_eq!(loaded.reading_time_min, 4);
+
+        let refreshed = ArticleCacheRecord {
+            markdown_content: "Updated markdown body".to_string(),
+            reading_time_min: 6,
+            ..initial
+        };
+        db.upsert_article_cache(&refreshed).unwrap();
+        let loaded_updated = db.get_article_cache(&bm_id).unwrap().unwrap();
+        assert_eq!(loaded_updated.markdown_content, "Updated markdown body");
+        assert_eq!(loaded_updated.reading_time_min, 6);
+    }
+}
