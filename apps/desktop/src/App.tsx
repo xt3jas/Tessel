@@ -80,6 +80,7 @@ function AppContent({ bridge, skipOllamaProbe, setupStepDelayMs }: AppProps) {
       bridge={activeBridge}
       settings={settings}
       initialSnapshot={snapshot}
+      onUpdateSettings={setSettings}
       onReopenOnboarding={() => setShowOnboarding(true)}
     />
   );

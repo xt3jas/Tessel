@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { AppSettings, Bookmark, ReadState } from '@tessel/core';
+import {
+  AppSettingsSchema,
+  type AppSettings,
+  type Bookmark,
+  type ReadState,
+  type WorkspacePreset,
+} from '@tessel/core';
 import { ExternalLink, X } from 'lucide-react';
 
 import type { LibrarySnapshot, SyncSummary, TesselBridge } from '../../bridge/index.js';
 import { useIdentity } from '../../theme/index.js';
+import { APP_SETTINGS_KEY } from '../onboarding/presets.js';
 import { AppShell } from './AppShell.js';
 import { BookmarkFeed } from './BookmarkFeed.js';
+import { CommandPalette } from './CommandPalette.js';
 import { computeLibraryCounts, filterBookmarks } from './filtering.js';
 import type { FeedViewMode, WorkspaceNavFilter } from './types.js';
 import { useFeedKeyboardNav } from './useFeedKeyboardNav.js';
@@ -14,6 +22,7 @@ export interface WorkspaceViewProps {
   bridge: TesselBridge;
   settings: AppSettings | null;
   initialSnapshot: LibrarySnapshot | null;
+  onUpdateSettings?: (settings: AppSettings) => void;
   onReopenOnboarding: () => void;
   onOpenCommandPalette?: () => void;
 }
@@ -22,6 +31,7 @@ export function WorkspaceView({
   bridge,
   settings,
   initialSnapshot,
+  onUpdateSettings,
   onReopenOnboarding,
   onOpenCommandPalette,
 }: WorkspaceViewProps) {
@@ -36,6 +46,7 @@ export function WorkspaceView({
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncStatusMessage, setSyncStatusMessage] = useState<string | null>(null);
   const [openedBookmark, setOpenedBookmark] = useState<Bookmark | null>(null);
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
 
   // Sync local snapshot if parent passes a refreshed snapshot
   useEffect(() => {
@@ -51,6 +62,18 @@ export function WorkspaceView({
     const latest = await bridge.getLibrarySnapshot();
     setSnapshot(latest);
   }, [bridge]);
+
+  // Global Cmd+K / Ctrl+K shortcut listener for instant Command Palette
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setIsPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Subscribe to background sync & tray events
   useEffect(() => {
@@ -172,13 +195,75 @@ export function WorkspaceView({
   const { focusedIndex, setFocusedIndex } = useFeedKeyboardNav({
     bookmarks: filteredBookmarks,
     actions,
-    enabled: openedBookmark === null,
+    enabled: openedBookmark === null && !isPaletteOpen,
   });
 
   const handleResetFilters = useCallback(() => {
     setActiveNav({ kind: 'all' });
     setQueryText('');
   }, []);
+
+  const handleOpenCommandPalette = useCallback(() => {
+    setIsPaletteOpen(true);
+    onOpenCommandPalette?.();
+  }, [onOpenCommandPalette]);
+
+  const handleBookmarkIngested = useCallback(
+    (bookmark: Bookmark) => {
+      setSnapshot((prev) => {
+        if (!prev) {
+          return {
+            topics: [],
+            tags: [],
+            collections: [],
+            bookmarks: [bookmark],
+            highlights: [],
+            smartRules: [],
+            identityPacks: [],
+          };
+        }
+        const remaining = prev.bookmarks.filter(
+          (bm) => bm.id !== bookmark.id && bm.externalId !== bookmark.externalId,
+        );
+        return {
+          ...prev,
+          bookmarks: [bookmark, ...remaining],
+        };
+      });
+      if (feedView !== 'tri-pane') {
+        setOpenedBookmark(bookmark);
+      } else {
+        setFocusedIndex(0);
+      }
+    },
+    [feedView, setFocusedIndex],
+  );
+
+  const handleSwitchOrgPreset = useCallback(
+    async (preset: WorkspacePreset) => {
+      const nextSettings = AppSettingsSchema.parse({
+        ...(settings ?? {
+          activeIdentityId: activeIdentity.id,
+          onboardingCompleted: true,
+        }),
+        workspacePreset: preset,
+      });
+      await bridge.setSetting(APP_SETTINGS_KEY, nextSettings);
+      onUpdateSettings?.(nextSettings);
+
+      if (preset === 'reading-queue') {
+        setActiveNav({ kind: 'inbox' });
+        setFeedView('compact-list');
+      } else if (preset === 'visual-brain') {
+        setActiveNav({ kind: 'all' });
+        setFeedView('masonry');
+      } else {
+        setActiveNav({ kind: 'all' });
+        setFeedView('cards');
+      }
+    },
+    [activeIdentity.id, bridge, onUpdateSettings, settings],
+  );
 
   return (
     <>
@@ -195,7 +280,7 @@ export function WorkspaceView({
         isSyncing={isSyncing}
         syncStatusMessage={syncStatusMessage}
         onSyncNow={handleSyncNow}
-        onOpenCommandPalette={onOpenCommandPalette}
+        onOpenCommandPalette={handleOpenCommandPalette}
         onReopenOnboarding={onReopenOnboarding}
       >
         <BookmarkFeed
@@ -210,6 +295,21 @@ export function WorkspaceView({
       </AppShell>
 
       {/* Quick inline preview modal until full ReaderDrawer ships in PR #15 */}
+      <CommandPalette
+        isOpen={isPaletteOpen}
+        onClose={() => setIsPaletteOpen(false)}
+        bridge={bridge}
+        snapshot={snapshot}
+        activeOrgPreset={settings?.workspacePreset ?? 'auto-topics'}
+        onSelectBookmark={(bm) => setOpenedBookmark(bm)}
+        onBookmarkIngested={handleBookmarkIngested}
+        onSelectNav={setActiveNav}
+        onSelectFeedView={setFeedView}
+        onSwitchOrgPreset={handleSwitchOrgPreset}
+        onSyncNow={handleSyncNow}
+        onReopenOnboarding={onReopenOnboarding}
+      />
+
       {openedBookmark ? (
         <div
           role="dialog"
