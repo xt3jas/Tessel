@@ -1,0 +1,25 @@
+{
+  "name": "tessel",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xt3jas/Tessel.git"
+  },
+  "scripts": {
+    "typecheck": "node scripts/run-workspaces.mjs typecheck",
+    "test": "node scripts/run-workspaces.mjs test",
+    "build": "node scripts/run-workspaces.mjs build",
+    "lint": "node scripts/run-workspaces.mjs lint",
+    "dev:web": "npm run dev --workspace=@tessel/desktop"
+  }
+}
