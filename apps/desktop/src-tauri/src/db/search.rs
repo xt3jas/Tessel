@@ -152,3 +152,72 @@ pub fn rrf_fuse(
 
     fused.into_iter().skip(offset).take(limit).collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sanitize_fts5_query_handles_special_chars_and_handles() {
+        assert_eq!(sanitize_fts5_query("   "), "");
+        assert_eq!(sanitize_fts5_query("@xt3jas C++"), "\"xt3jas\"* \"C\"*");
+        assert_eq!(
+            sanitize_fts5_query("\"unmatched quote: foo-bar"),
+            "\"unmatched\"* \"quote\"* \"foo\"* \"bar\"*"
+        );
+    }
+
+    #[test]
+    fn f32_blob_encoding_and_cosine_similarity() {
+        let vec = vec![0.6_f32, 0.8_f32, 0.0_f32];
+        let encoded = encode_f32_vec(&vec);
+        assert_eq!(encoded.len(), 12);
+        let decoded = decode_f32_vec(&encoded).unwrap();
+        assert_eq!(decoded, vec);
+        assert_eq!(decode_f32_vec(&[1, 2, 3]), None);
+
+        assert!((cosine_similarity(&[1.0, 0.0], &[1.0, 0.0]) - 1.0).abs() < 1e-6);
+        assert!((cosine_similarity(&[1.0, 0.0], &[0.0, 1.0]) - 0.0).abs() < 1e-6);
+        assert_eq!(cosine_similarity(&[], &[]), 0.0);
+        assert_eq!(cosine_similarity(&[1.0, 0.0], &[1.0]), 0.0);
+        assert_eq!(cosine_similarity(&[0.0, 0.0], &[1.0, 0.0]), 0.0);
+    }
+
+    #[test]
+    fn rrf_fuse_ranks_overlap_highest_and_tags_sources() {
+        let fts = vec![
+            FtsCandidate {
+                bookmark_id: "b-fts-only".to_string(),
+                bm25_score: -5.0,
+                snippet: Some("fts <mark>match</mark>".to_string()),
+            },
+            FtsCandidate {
+                bookmark_id: "b-both".to_string(),
+                bm25_score: -4.0,
+                snippet: Some("both <mark>match</mark>".to_string()),
+            },
+        ];
+        let semantic = vec![
+            SemanticCandidate {
+                bookmark_id: "b-sem-only".to_string(),
+                similarity: 0.95,
+            },
+            SemanticCandidate {
+                bookmark_id: "b-both".to_string(),
+                similarity: 0.91,
+            },
+        ];
+
+        let results = rrf_fuse(&fts, &semantic, 10, 0);
+        assert_eq!(results.len(), 3);
+        assert_eq!(results[0].bookmark_id, "b-both");
+        assert_eq!(results[0].matched_by, "hybrid");
+        assert_eq!(results[0].snippet.as_deref(), Some("both <mark>match</mark>"));
+
+        let fts_only = results.iter().find(|r| r.bookmark_id == "b-fts-only").unwrap();
+        assert_eq!(fts_only.matched_by, "fts");
+
+        let sem_only = results.iter().find(|r| r.bookmark_id == "b-sem-only").unwrap();
+        assert_eq!(sem_only.matched_by, "semantic");
+    }
+}

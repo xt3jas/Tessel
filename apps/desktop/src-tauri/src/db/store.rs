@@ -952,3 +952,314 @@ impl Database {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::models::{new_uuid_v7, now_iso_utc};
+    use serde_json::json;
+
+    const NOW: &str = "2026-12-06T08:00:00Z";
+
+    fn sample_topic(id: &str, slug: &str, name: &str) -> TopicRecord {
+        TopicRecord {
+            id: id.to_string(),
+            name: name.to_string(),
+            slug: slug.to_string(),
+            description: Some(format!("{name} desc")),
+            color: "#3B82F6".to_string(),
+            icon: Some("terminal".to_string()),
+            is_system: true,
+            created_at: NOW.to_string(),
+            updated_at: NOW.to_string(),
+            deleted_at: None,
+        }
+    }
+
+    fn sample_bookmark(
+        id: &str,
+        ext_id: &str,
+        text: &str,
+        topic_id: Option<&str>,
+        read_state: &str,
+        is_pinned: bool,
+    ) -> BookmarkRecord {
+        BookmarkRecord {
+            id: id.to_string(),
+            external_id: ext_id.to_string(),
+            url: format!("https://x.com/xt3jas/status/{ext_id}"),
+            author_name: "Tejas".to_string(),
+            author_handle: "xt3jas".to_string(),
+            author_avatar_url: None,
+            text: text.to_string(),
+            summary: Some(format!("Summary: {text}")),
+            content_type: "tweet".to_string(),
+            media: json!([]),
+            links: json!([]),
+            quote: None,
+            thread_tweets: json!([]),
+            topic_id: topic_id.map(str::to_string),
+            tag_ids: vec![],
+            collection_ids: vec![],
+            read_state: read_state.to_string(),
+            is_pinned,
+            source: "x_session".to_string(),
+            bookmarked_at: NOW.to_string(),
+            tweet_created_at: Some(NOW.to_string()),
+            like_count: Some(10),
+            repost_count: Some(2),
+            reply_count: Some(1),
+            view_count: Some(500),
+            created_at: NOW.to_string(),
+            updated_at: NOW.to_string(),
+            deleted_at: None,
+        }
+    }
+
+    #[test]
+    fn migrations_crud_and_library_snapshot() {
+        let db = Database::open_in_memory().unwrap();
+        let topic_id = new_uuid_v7();
+        let tag_id = new_uuid_v7();
+        let col_id = new_uuid_v7();
+        let bm_id = new_uuid_v7();
+        let hl_id = new_uuid_v7();
+        let rule_id = new_uuid_v7();
+        let ts = now_iso_utc();
+
+        db.upsert_topic(&sample_topic(&topic_id, "dev-tools", "Dev Tools"))
+            .unwrap();
+        db.upsert_tag(&TagRecord {
+            id: tag_id.clone(),
+            name: "rust".to_string(),
+            slug: "rust".to_string(),
+            color: Some("#F97316".to_string()),
+            created_at: ts.clone(),
+            updated_at: ts.clone(),
+            deleted_at: None,
+        })
+        .unwrap();
+        db.upsert_collection(&CollectionRecord {
+            id: col_id.clone(),
+            name: "Tauri".to_string(),
+            slug: "tauri".to_string(),
+            description: None,
+            icon: None,
+            color: None,
+            parent_id: None,
+            created_at: ts.clone(),
+            updated_at: ts.clone(),
+            deleted_at: None,
+        })
+        .unwrap();
+
+        let mut bm = sample_bookmark(
+            &bm_id,
+            "1890001",
+            "Building Tessel with SQLite FTS5 and Rust",
+            Some(&topic_id),
+            "inbox",
+            true,
+        );
+        bm.tag_ids = vec![tag_id.clone()];
+        bm.collection_ids = vec![col_id.clone()];
+        db.upsert_bookmarks_batch(&[bm]).unwrap();
+
+        db.upsert_highlight(&HighlightRecord {
+            id: hl_id.clone(),
+            bookmark_id: bm_id.clone(),
+            selected_text: "SQLite FTS5 and Rust".to_string(),
+            note: Some("Fast local search".to_string()),
+            color: "yellow".to_string(),
+            source_scope: "tweet".to_string(),
+            start_offset: None,
+            end_offset: None,
+            created_at: ts.clone(),
+            updated_at: ts.clone(),
+            deleted_at: None,
+        })
+        .unwrap();
+
+        db.upsert_smart_rule(&SmartRuleRecord {
+            id: rule_id.clone(),
+            name: "GitHub Rule".to_string(),
+            enabled: true,
+            priority: 10,
+            match_mode: "all".to_string(),
+            conditions: json!([{"field":"domain","operator":"equals","value":"github.com"}]),
+            actions: json!([{"type":"assign_topic","topicId": topic_id}]),
+            created_at: ts.clone(),
+            updated_at: ts.clone(),
+            deleted_at: None,
+        })
+        .unwrap();
+
+        db.set_setting("workspacePreset", &json!("auto-topics"), &ts)
+            .unwrap();
+        assert_eq!(
+            db.get_setting("workspacePreset").unwrap(),
+            Some(json!("auto-topics"))
+        );
+
+        db.save_identity_pack("custom-warm", &json!({"id": "custom-warm"}), &ts)
+            .unwrap();
+
+        let snapshot = db.get_library_snapshot().unwrap();
+        assert_eq!(snapshot.topics.len(), 1);
+        assert_eq!(snapshot.tags.len(), 1);
+        assert_eq!(snapshot.collections.len(), 1);
+        assert_eq!(snapshot.bookmarks.len(), 1);
+        assert_eq!(snapshot.bookmarks[0].tag_ids, vec![tag_id]);
+        assert_eq!(snapshot.bookmarks[0].collection_ids, vec![col_id]);
+        assert_eq!(snapshot.highlights.len(), 1);
+        assert_eq!(snapshot.smart_rules.len(), 1);
+        assert_eq!(snapshot.identity_packs.len(), 1);
+    }
+
+    #[test]
+    fn fts5_search_and_soft_delete_tombstone_removes_from_fts_and_lists() {
+        let db = Database::open_in_memory().unwrap();
+        let bm_id = new_uuid_v7();
+        let bm = sample_bookmark(
+            &bm_id,
+            "1890002",
+            "Local-first encrypted sync using Rust and SQLite",
+            None,
+            "inbox",
+            false,
+        );
+        db.upsert_bookmark(&bm).unwrap();
+
+        let hits = db
+            .search_bookmarks(
+                &SearchQueryInput {
+                    text: "encrypted sqlite".to_string(),
+                    mode: "fts".to_string(),
+                    limit: 20,
+                    ..Default::default()
+                },
+                None,
+            )
+            .unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].bookmark_id, bm_id);
+        assert_eq!(hits[0].matched_by, "fts");
+        assert!(hits[0].snippet.as_deref().unwrap_or("").contains("<mark>"));
+
+        // Soft-delete should remove from FTS5 index & active listings while keeping tombstone row
+        assert!(db.soft_delete_bookmark(&bm_id, "2026-12-06T09:00:00Z").unwrap());
+        assert!(db.get_bookmark(&bm_id).unwrap().is_none());
+        assert!(db
+            .search_bookmarks(
+                &SearchQueryInput {
+                    text: "encrypted".to_string(),
+                    mode: "fts".to_string(),
+                    limit: 20,
+                    ..Default::default()
+                },
+                None,
+            )
+            .unwrap()
+            .is_empty());
+
+        let conn = db.lock().unwrap();
+        let (deleted_at, fts_count): (Option<String>, i64) = (
+            conn.query_row(
+                "SELECT deleted_at FROM bookmarks WHERE id = ?1",
+                params![bm_id],
+                |r| r.get(0),
+            )
+            .unwrap(),
+            conn.query_row(
+                "SELECT COUNT(*) FROM bookmarks_fts WHERE bookmark_id = ?1",
+                params![bm_id],
+                |r| r.get(0),
+            )
+            .unwrap(),
+        );
+        assert_eq!(deleted_at.as_deref(), Some("2026-12-06T09:00:00Z"));
+        assert_eq!(fts_count, 0);
+    }
+
+    #[test]
+    fn hybrid_search_combines_fts_and_embeddings_with_facet_filters() {
+        let db = Database::open_in_memory().unwrap();
+        let topic_dev = "10000000-0000-4000-8000-000000000002";
+        let topic_design = "10000000-0000-4000-8000-000000000003";
+        db.upsert_topic(&sample_topic(topic_dev, "dev-tools", "Dev Tools"))
+            .unwrap();
+        db.upsert_topic(&sample_topic(topic_design, "design-ui", "Design"))
+            .unwrap();
+
+        let bm1 = sample_bookmark(
+            "40000000-0000-4000-8000-000000000001",
+            "2001",
+            "Tauri native vibrancy in Rust",
+            Some(topic_dev),
+            "inbox",
+            true,
+        );
+        let bm2 = sample_bookmark(
+            "40000000-0000-4000-8000-000000000002",
+            "2002",
+            "Desktop window glass architecture",
+            Some(topic_dev),
+            "later",
+            false,
+        );
+        let bm3 = sample_bookmark(
+            "40000000-0000-4000-8000-000000000003",
+            "2003",
+            "Vibrancy typography study in Figma",
+            Some(topic_design),
+            "inbox",
+            true,
+        );
+        db.upsert_bookmarks_batch(&[bm1.clone(), bm2.clone(), bm3.clone()])
+            .unwrap();
+
+        // Store embeddings: query vector [1, 0, 0] matches bm1 strongly and bm2 strongly
+        db.upsert_embedding(&bm1.id, "nomic-embed-text", &[0.95, 0.31, 0.0], NOW)
+            .unwrap();
+        db.upsert_embedding(&bm2.id, "nomic-embed-text", &[0.99, 0.14, 0.0], NOW)
+            .unwrap();
+        db.upsert_embedding(&bm3.id, "nomic-embed-text", &[0.0, 1.0, 0.0], NOW)
+            .unwrap();
+
+        assert!(db.get_embedding(&bm1.id).unwrap().is_some());
+
+        let results = db
+            .search_bookmarks(
+                &SearchQueryInput {
+                    text: "vibrancy".to_string(),
+                    mode: "hybrid".to_string(),
+                    topic_ids: Some(vec![topic_dev.to_string()]),
+                    limit: 10,
+                    ..Default::default()
+                },
+                Some(&[1.0_f32, 0.0, 0.0]),
+            )
+            .unwrap();
+
+        // Both bm1 (hybrid: FTS + semantic) and bm2 (semantic only) match topic_dev; bm3 excluded by topic filter
+        assert_eq!(results.len(), 2);
+        assert_eq!(results[0].bookmark_id, bm1.id);
+        assert_eq!(results[0].matched_by, "hybrid");
+        assert_eq!(results[1].bookmark_id, bm2.id);
+        assert_eq!(results[1].matched_by, "semantic");
+
+        // Pinned-only empty-text query
+        let pinned = db
+            .search_bookmarks(
+                &SearchQueryInput {
+                    pinned_only: Some(true),
+                    read_states: Some(vec!["inbox".to_string()]),
+                    limit: 10,
+                    ..Default::default()
+                },
+                None,
+            )
+            .unwrap();
+        assert_eq!(pinned.len(), 2);
+    }
+}
