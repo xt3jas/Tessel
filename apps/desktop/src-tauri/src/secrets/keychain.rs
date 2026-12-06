@@ -233,3 +233,86 @@ pub fn clear_x_session(state: tauri::State<'_, AppState>) -> Result<SecretsStatu
     state.secrets.delete(&SecretKey::XSessionCt0)?;
     compute_secrets_status(state.secrets.as_ref()).map_err(String::from)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ai_provider_key_validation_accepts_allowlist_and_rejects_unknown() {
+        for provider in ["openai", "  Gemini ", "ANTHROPIC", "openrouter", "ollama"] {
+            let key = SecretKey::ai_api_key(provider).expect("provider should be accepted");
+            assert_eq!(
+                key.account_name(),
+                format!("ai:{}", provider.trim().to_ascii_lowercase())
+            );
+        }
+
+        for invalid in ["", "   ", "evil/../key", "unknown", "xai"] {
+            let err = SecretKey::ai_api_key(invalid).unwrap_err();
+            assert!(matches!(err, SecretError::InvalidProvider(_)));
+        }
+    }
+
+    #[test]
+    fn memory_secret_store_crud_and_empty_rejection() {
+        let store = MemorySecretStore::new();
+        let key = SecretKey::ai_api_key("openai").unwrap();
+
+        assert!(!store.has(&key).unwrap());
+        assert_eq!(store.get(&key).unwrap(), None);
+
+        // Idempotent delete on missing key
+        store.delete(&key).unwrap();
+
+        // Empty or whitespace secrets rejected
+        assert!(matches!(store.set(&key, ""), Err(SecretError::EmptySecret)));
+        assert!(matches!(store.set(&key, "   \n "), Err(SecretError::EmptySecret)));
+
+        store.set(&key, "  sk-test-key  ").unwrap();
+        assert!(store.has(&key).unwrap());
+        assert_eq!(store.get(&key).unwrap().as_deref(), Some("sk-test-key"));
+
+        store.delete(&key).unwrap();
+        assert!(!store.has(&key).unwrap());
+        assert_eq!(store.get(&key).unwrap(), None);
+    }
+
+    #[test]
+    fn compute_secrets_status_requires_both_x_cookies_and_never_leaks_secrets() {
+        let store = MemorySecretStore::new();
+
+        // Only auth_token present is not a complete X session
+        store.set(&SecretKey::XSessionAuthToken, "secret-auth-token").unwrap();
+        let partial = compute_secrets_status(&store).unwrap();
+        assert!(!partial.has_x_session);
+
+        // Both auth_token and ct0 -> active X session
+        store.set(&SecretKey::XSessionCt0, "secret-ct0-token").unwrap();
+        store.set(&SecretKey::XApiAccessToken, "secret-x-oauth").unwrap();
+        store.set(&SecretKey::E2eeRecoveryKey, "ABCD-1234-RECOVERY").unwrap();
+        store
+            .set(&SecretKey::ai_api_key("openai").unwrap(), "sk-openai-secret")
+            .unwrap();
+        store
+            .set(&SecretKey::ai_api_key("gemini").unwrap(), "AIza-gemini-secret")
+            .unwrap();
+
+        let status = compute_secrets_status(&store).unwrap();
+        assert!(status.has_x_session);
+        assert!(status.has_x_api_token);
+        assert!(status.has_e2ee_recovery_key);
+        assert_eq!(
+            status.configured_ai_providers,
+            vec!["gemini".to_string(), "openai".to_string()]
+        );
+
+        let serialized = serde_json::to_string(&status).unwrap();
+        assert!(!serialized.contains("secret-auth-token"));
+        assert!(!serialized.contains("secret-ct0-token"));
+        assert!(!serialized.contains("secret-x-oauth"));
+        assert!(!serialized.contains("ABCD-1234-RECOVERY"));
+        assert!(!serialized.contains("sk-openai-secret"));
+        assert!(!serialized.contains("AIza-gemini-secret"));
+    }
+}

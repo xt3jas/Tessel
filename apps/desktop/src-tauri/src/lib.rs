@@ -65,3 +65,17 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("error while running Tessel desktop application");
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn get_app_info_returns_tessel_metadata() {
+        let info = get_app_info();
+        assert_eq!(info.name, "Tessel");
+        assert!(!info.version.is_empty());
+        assert!(!info.platform.is_empty());
+        assert!(!info.arch.is_empty());
+    }
+}
