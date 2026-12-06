@@ -1,0 +1,861 @@
+import {
+  BookmarkSchema,
+  type Bookmark,
+  type ContentType,
+  type ReadState,
+} from '../schemas/bookmark.js';
+import {
+  CollectionSchema,
+  HighlightSchema,
+  TagSchema,
+  type Collection,
+  type Highlight,
+  type Tag,
+  type Topic,
+} from '../schemas/organization.js';
+import { SmartRuleSchema, type SmartRule } from '../schemas/rules.js';
+import { SYSTEM_TOPICS, SYSTEM_TOPIC_IDS, type SystemTopicSlug } from '../rules/topics.js';
+
+export interface DemoDataset {
+  topics: Topic[];
+  tags: Tag[];
+  collections: Collection[];
+  bookmarks: Bookmark[];
+  highlights: Highlight[];
+  smartRules: SmartRule[];
+}
+
+const TAG_NAMES = [
+  'rust',
+  'tauri',
+  'local-first',
+  'design-systems',
+  'animation',
+  'ai-agents',
+  'sqlite',
+  'obsidian',
+  'typography',
+  'open-source',
+  'indie-dev',
+  'shaders',
+  'readability',
+  'rag',
+  'privacy',
+  'product',
+] as const;
+
+type DemoTagName = (typeof TAG_NAMES)[number];
+
+const TAG_IDS: Record<DemoTagName, string> = Object.fromEntries(
+  TAG_NAMES.map((name, idx) => [
+    name,
+    `20000000-0000-4000-8000-${String(idx + 1).padStart(12, '0')}`,
+  ]),
+) as Record<DemoTagName, string>;
+
+const COLLECTION_IDS = {
+  buildNext: '30000000-0000-4000-8000-000000000001',
+  tauriPatterns: '30000000-0000-4000-8000-000000000002',
+  visualCraft: '30000000-0000-4000-8000-000000000003',
+  weekendEssays: '30000000-0000-4000-8000-000000000004',
+} as const;
+
+const BOOKMARK_UUID = (n: number): string =>
+  `40000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+const THREAD_UUID = (n: number): string =>
+  `50000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+const HIGHLIGHT_UUID = (n: number): string =>
+  `60000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+const RULE_UUID = (n: number): string =>
+  `70000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+interface DemoBookmarkSpec {
+  index: number;
+  externalId: string;
+  authorName: string;
+  authorHandle: string;
+  text: string;
+  summary: string;
+  contentType: ContentType;
+  topic: SystemTopicSlug;
+  tags: readonly DemoTagName[];
+  collections?: readonly string[];
+  readState: ReadState;
+  isPinned?: boolean;
+  bookmarkedAt: string;
+  links?: Bookmark['links'];
+  media?: Bookmark['media'];
+  quote?: Bookmark['quote'];
+  threadBodies?: readonly string[];
+  likeCount: number;
+  repostCount: number;
+}
+
+const DEMO_BOOKMARK_SPECS: readonly DemoBookmarkSpec[] = [
+  {
+    index: 1,
+    externalId: '1890000000000000101',
+    authorName: 'Ink & Switch',
+    authorHandle: 'inkandswitch',
+    text: 'Local-first software keeps your files on your own disk in SQLite while still syncing cleanly across devices via encrypted deltas. Ownership is a feature.',
+    summary: 'Why local-first SQLite + encrypted delta sync beats cloud-only lock-in.',
+    contentType: 'article',
+    topic: 'essays-reading',
+    tags: ['local-first', 'sqlite', 'privacy'],
+    collections: [COLLECTION_IDS.weekendEssays],
+    readState: 'later',
+    isPinned: true,
+    bookmarkedAt: '2026-12-05T18:10:00Z',
+    links: [
+      {
+        url: 'https://t.co/demo01',
+        expandedUrl: 'https://www.inkandswitch.com/local-first/',
+        domain: 'inkandswitch.com',
+        title: 'Local-First Software: You Own Your Data, in spite of the Cloud',
+      },
+    ],
+    likeCount: 4210,
+    repostCount: 912,
+  },
+  {
+    index: 2,
+    externalId: '1890000000000000102',
+    authorName: 'Tauri Apps',
+    authorHandle: 'TauriApps',
+    text: 'Tauri 2 ships a sub-10 MB native desktop shell using the OS WebView + Rust backend, leaving Electron memory overhead behind.',
+    summary: 'Tauri 2 architecture guide for native macOS & cross-platform desktop shells.',
+    contentType: 'repo',
+    topic: 'dev-tools',
+    tags: ['tauri', 'rust', 'open-source'],
+    collections: [COLLECTION_IDS.buildNext, COLLECTION_IDS.tauriPatterns],
+    readState: 'inbox',
+    isPinned: true,
+    bookmarkedAt: '2026-12-05T17:45:00Z',
+    links: [
+      {
+        url: 'https://t.co/demo02',
+        expandedUrl: 'https://github.com/tauri-apps/tauri',
+        domain: 'github.com',
+        title: 'tauri-apps/tauri: Build smaller, faster, and more secure desktop applications',
+      },
+    ],
+    likeCount: 3180,
+    repostCount: 640,
+  },
+  {
+    index: 3,
+    externalId: '1890000000000000103',
+    authorName: 'Emil Kowalski',
+    authorHandle: 'emilkowalski_',
+    text: 'A quick thread on why great UI animations feel invisible: interruptible springs, matched exit curves, and respecting transform origin on popovers.',
+    summary: 'Core rules for interruptible spring motion and origin-aware popovers.',
+    contentType: 'thread',
+    topic: 'design-ui',
+    tags: ['animation', 'design-systems'],
+    collections: [COLLECTION_IDS.visualCraft],
+    readState: 'later',
+    isPinned: true,
+    bookmarkedAt: '2026-12-05T16:20:00Z',
+    threadBodies: [
+      '1/ Never block a user gesture waiting for an animation to finish. Springs naturally preserve velocity when interrupted mid-flight.',
+      '2/ Match duration to distance traveled. Small toggles feel crisp at 120–160ms; drawers need slightly softer damping.',
+    ],
+    likeCount: 5900,
+    repostCount: 1120,
+  },
+  {
+    index: 4,
+    externalId: '1890000000000000104',
+    authorName: 'Simon Willison',
+    authorHandle: 'simonw',
+    text: 'Combining SQLite FTS5 BM25 keyword search with local Float32 embeddings via Reciprocal Rank Fusion gives surprisingly sharp hybrid recall in <5ms.',
+    summary: 'Hybrid FTS5 BM25 + Float32 cosine search using Reciprocal Rank Fusion.',
+    contentType: 'thread',
+    topic: 'ai-ml',
+    tags: ['sqlite', 'rag', 'local-first'],
+    collections: [COLLECTION_IDS.buildNext],
+    readState: 'inbox',
+    bookmarkedAt: '2026-12-05T15:00:00Z',
+    threadBodies: [
+      '1/ FTS5 catches exact handle names, error codes, and domains that dense embeddings blur over.',
+      '2/ RRF (1 / (60 + rank)) merges keyword and semantic ranks without fragile score calibration.',
+    ],
+    likeCount: 2890,
+    repostCount: 510,
+  },
+  {
+    index: 5,
+    externalId: '1890000000000000105',
+    authorName: 'Kepano',
+    authorHandle: 'kepano',
+    text: 'File over app: if your notes and saved highlights are plain Markdown with clean YAML frontmatter, your knowledge base outlives any tool.',
+    summary: 'File-over-app philosophy for durable Markdown and Obsidian knowledge vaults.',
+    contentType: 'quote',
+    topic: 'essays-reading',
+    tags: ['obsidian', 'local-first', 'privacy'],
+    collections: [COLLECTION_IDS.weekendEssays],
+    readState: 'archived',
+    bookmarkedAt: '2026-12-05T14:15:00Z',
+    quote: {
+      externalId: '1890000000000000001',
+      url: 'https://x.com/kepano/status/1890000000000000001',
+      authorName: 'Obsidian',
+      authorHandle: 'obsdmd',
+      text: 'Plain text files in a local folder remain readable 50 years from now.',
+      media: [],
+    },
+    likeCount: 6410,
+    repostCount: 1380,
+  },
+  {
+    index: 6,
+    externalId: '1890000000000000106',
+    authorName: 'Rauno Freiberg',
+    authorHandle: 'raunofreiberg',
+    text: 'Subtle macOS vibrancy works best when borders stay at 8% alpha and the surface behind carries gentle luminance contrast.',
+    summary: 'Crafting tactile macOS translucency and 1px hairline contrast.',
+    contentType: 'image',
+    topic: 'design-ui',
+    tags: ['design-systems', 'typography'],
+    collections: [COLLECTION_IDS.visualCraft],
+    readState: 'inbox',
+    bookmarkedAt: '2026-12-05T13:30:00Z',
+    media: [
+      {
+        id: 'demo-media-06',
+        type: 'image',
+        url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200',
+        width: 1200,
+        height: 900,
+        altText: 'Translucent layered card surface study',
+      },
+    ],
+    likeCount: 3740,
+    repostCount: 490,
+  },
+  {
+    index: 7,
+    externalId: '1890000000000000107',
+    authorName: 'ArXiv CS.DB',
+    authorHandle: 'arxiv_csdb',
+    text: 'New systems paper on lightweight client-side encrypted CRDTs and delta sync protocols for zero-knowledge personal knowledge stores.',
+    summary: 'Zero-knowledge encrypted delta synchronization for local-first databases.',
+    contentType: 'article',
+    topic: 'research-papers',
+    tags: ['privacy', 'local-first', 'sqlite'],
+    readState: 'later',
+    bookmarkedAt: '2026-12-05T12:10:00Z',
+    links: [
+      {
+        url: 'https://t.co/demo07',
+        expandedUrl: 'https://arxiv.org/abs/2501.00412',
+        domain: 'arxiv.org',
+        title: 'Zero-Knowledge Encrypted Delta Sync for Local-First Personal Archives',
+      },
+    ],
+    likeCount: 840,
+    repostCount: 195,
+  },
+  {
+    index: 8,
+    externalId: '1890000000000000108',
+    authorName: 'Andrej Karpathy',
+    authorHandle: 'karpathy',
+    text: 'Structured JSON outputs from small local models (Ollama) are surprisingly reliable for bookmark topic classification and tag extraction.',
+    summary: 'Using local Ollama structured outputs for zero-cost classification.',
+    contentType: 'tweet',
+    topic: 'ai-ml',
+    tags: ['ai-agents', 'privacy', 'open-source'],
+    readState: 'inbox',
+    bookmarkedAt: '2026-12-05T11:05:00Z',
+    likeCount: 9120,
+    repostCount: 1620,
+  },
+  {
+    index: 9,
+    externalId: '1890000000000000109',
+    authorName: '3Blue1Brown',
+    authorHandle: '3blue1brown',
+    text: 'Visualizing attention heads and cosine similarity spaces in high-dimensional semantic search — full animated walkthrough.',
+    summary: 'Animated math walkthrough of embeddings and cosine similarity.',
+    contentType: 'video',
+    topic: 'watch-media',
+    tags: ['rag', 'shaders'],
+    readState: 'later',
+    bookmarkedAt: '2026-12-05T10:00:00Z',
+    links: [
+      {
+        url: 'https://t.co/demo09',
+        expandedUrl: 'https://www.youtube.com/watch?v=demo09',
+        domain: 'youtube.com',
+        title: 'Visualizing Vector Embeddings and Semantic Search',
+      },
+    ],
+    likeCount: 7400,
+    repostCount: 1410,
+  },
+  {
+    index: 10,
+    externalId: '1890000000000000110',
+    authorName: 'Paul Graham',
+    authorHandle: 'paulg',
+    text: 'The best side projects start as a tool you desperately need yourself every single morning, then become clean enough to open source.',
+    summary: 'Why scratching your own itch creates resilient open-source products.',
+    contentType: 'article',
+    topic: 'startups-product',
+    tags: ['indie-dev', 'product'],
+    collections: [COLLECTION_IDS.weekendEssays],
+    readState: 'archived',
+    bookmarkedAt: '2026-12-05T09:15:00Z',
+    links: [
+      {
+        url: 'https://t.co/demo10',
+        expandedUrl: 'https://paulgraham.com/ownitch.html',
+        domain: 'paulgraham.com',
+        title: 'Build What You Need Yourself',
+      },
+    ],
+    likeCount: 5210,
+    repostCount: 830,
+  },
+  {
+    index: 11,
+    externalId: '1890000000000000111',
+    authorName: 'Matsumoto Studio',
+    authorHandle: 'matsumoto_ui',
+    text: 'Japanese stationery color study: warm unbleached paper (#FAF8F5), muted sepia ink, and generous margins make reading effortless.',
+    summary: 'Warm paper palette and editorial serif proportions for calm reading.',
+    contentType: 'image',
+    topic: 'inspiration',
+    tags: ['typography', 'readability'],
+    collections: [COLLECTION_IDS.visualCraft],
+    readState: 'inbox',
+    bookmarkedAt: '2026-12-04T21:40:00Z',
+    media: [
+      {
+        id: 'demo-media-11',
+        type: 'image',
+        url: 'https://images.unsplash.com/photo-1517842645767-c639042777db?w=1200',
+        width: 1200,
+        height: 1500,
+        altText: 'Minimalist warm paper notebook desk layout',
+      },
+    ],
+    likeCount: 2450,
+    repostCount: 380,
+  },
+  {
+    index: 12,
+    externalId: '1890000000000000112',
+    authorName: 'Rust Lang',
+    authorHandle: 'rustlang',
+    text: 'keyring-rs provides a single cross-platform Rust crate to store OAuth tokens and API keys in macOS Keychain, Windows Credential Manager, and Linux Secret Service.',
+    summary: 'Cross-platform OS Keychain credential storage in Rust with keyring-rs.',
+    contentType: 'repo',
+    topic: 'dev-tools',
+    tags: ['rust', 'privacy', 'open-source'],
+    collections: [COLLECTION_IDS.tauriPatterns],
+    readState: 'inbox',
+    bookmarkedAt: '2026-12-04T20:10:00Z',
+    links: [
+      {
+        url: 'https://t.co/demo12',
+        expandedUrl: 'https://github.com/hwchen/keyring-rs',
+        domain: 'github.com',
+        title: 'hwchen/keyring-rs: Cross-platform library for managing passwords',
+      },
+    ],
+    likeCount: 1920,
+    repostCount: 340,
+  },
+  {
+    index: 13,
+    externalId: '1890000000000000113',
+    authorName: 'Guillermo Rauch',
+    authorHandle: 'rauchg',
+    text: 'Keyboard-first command palettes (Cmd+K) collapse 6 levels of settings menus into one muscle-memory shortcut.',
+    summary: 'Designing fast Cmd+K command palettes for power users.',
+    contentType: 'tweet',
+    topic: 'startups-product',
+    tags: ['product', 'design-systems'],
+    readState: 'archived',
+    bookmarkedAt: '2026-12-04T19:00:00Z',
+    likeCount: 4100,
+    repostCount: 520,
+  },
+  {
+    index: 14,
+    externalId: '1890000000000000114',
+    authorName: 'Anthropic Research',
+    authorHandle: 'AnthropicAI',
+    text: 'Evaluating tool-use reliability when LLMs emit strict Zod-validated JSON patches rather than unconstrained code.',
+    summary: 'Why schema-constrained JSON patches make AI UI customization safe.',
+    contentType: 'article',
+    topic: 'research-papers',
+    tags: ['ai-agents', 'design-systems'],
+    readState: 'later',
+    bookmarkedAt: '2026-12-04T17:25:00Z',
+    links: [
+      {
+        url: 'https://t.co/demo14',
+        expandedUrl: 'https://www.anthropic.com/research/schema-constrained-patches',
+        domain: 'anthropic.com',
+        title: 'Reliable Schema-Constrained Patches for User-Facing Agents',
+      },
+    ],
+    likeCount: 3650,
+    repostCount: 710,
+  },
+  {
+    index: 15,
+    externalId: '1890000000000000115',
+    authorName: 'Maxime Heckel',
+    authorHandle: 'MaximeHeckel',
+    text: 'Interactive WebGL shader gradients with smooth damping curves — live demo video and breakdown of noise octaves.',
+    summary: 'Building calm fluid shader backgrounds with smooth damping.',
+    contentType: 'video',
+    topic: 'watch-media',
+    tags: ['shaders', 'animation'],
+    readState: 'inbox',
+    bookmarkedAt: '2026-12-04T15:50:00Z',
+    media: [
+      {
+        id: 'demo-media-15',
+        type: 'video',
+        url: 'https://example.com/videos/shader-study.mp4',
+        previewUrl: 'https://images.unsplash.com/photo-1557682250-33bd709cbe85?w=1200',
+        width: 1280,
+        height: 720,
+        durationMs: 42000,
+        altText: 'Fluid shader gradient preview',
+      },
+    ],
+    likeCount: 2180,
+    repostCount: 315,
+  },
+  {
+    index: 16,
+    externalId: '1890000000000000116',
+    authorName: 'Mitchell Hashimoto',
+    authorHandle: 'mitchellh',
+    text: 'Native platform polish comes from sweating details users feel subconsciously: instant startup, real menus, zero layout shift, and predictable shortcuts.',
+    summary: 'Mitchell Hashimoto on native desktop craft and zero-latency UX.',
+    contentType: 'quote',
+    topic: 'dev-tools',
+    tags: ['indie-dev', 'tauri'],
+    collections: [COLLECTION_IDS.buildNext],
+    readState: 'inbox',
+    isPinned: true,
+    bookmarkedAt: '2026-12-04T14:12:00Z',
+    quote: {
+      externalId: '1890000000000000002',
+      url: 'https://x.com/mitchellh/status/1890000000000000002',
+      authorName: 'Ghostty',
+      authorHandle: 'ghostty_dev',
+      text: 'Fast, native, and opinionated software still feels magical in 2026.',
+      media: [],
+    },
+    likeCount: 8300,
+    repostCount: 1540,
+  },
+  {
+    index: 17,
+    externalId: '1890000000000000117',
+    authorName: 'Paco Coursey',
+    authorHandle: 'pacocoursey',
+    text: 'Great minimalist interfaces hide complexity behind progressive disclosure: simple default canvas, deep power tools one shortcut away.',
+    summary: 'Progressive disclosure patterns for calm personal tools.',
+    contentType: 'tweet',
+    topic: 'design-ui',
+    tags: ['design-systems', 'readability'],
+    readState: 'archived',
+    bookmarkedAt: '2026-12-04T12:00:00Z',
+    likeCount: 2940,
+    repostCount: 410,
+  },
+  {
+    index: 18,
+    externalId: '1890000000000000118',
+    authorName: 'Cosmos',
+    authorHandle: 'cosmos',
+    text: 'Editorial masonry grids work best when images breathe and typography never competes with the visual frame.',
+    summary: 'Masonry gallery spacing & restraint for visual curation.',
+    contentType: 'image',
+    topic: 'inspiration',
+    tags: ['design-systems', 'typography'],
+    collections: [COLLECTION_IDS.visualCraft],
+    readState: 'inbox',
+    bookmarkedAt: '2026-12-04T09:30:00Z',
+    media: [
+      {
+        id: 'demo-media-18',
+        type: 'image',
+        url: 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=1200',
+        width: 1200,
+        height: 800,
+        altText: 'Sunlit architectural library gallery',
+      },
+    ],
+    likeCount: 3110,
+    repostCount: 445,
+  },
+  {
+    index: 19,
+    externalId: '1890000000000000119',
+    authorName: 'Maggie Appleton',
+    authorHandle: 'Mappletons',
+    text: 'Digital gardens & bi-directional topic graphs help you rediscover half-forgotten links when two unrelated ideas collide months later.',
+    summary: 'How knowledge graphs surface serendipitous connections across bookmarks.',
+    contentType: 'article',
+    topic: 'essays-reading',
+    tags: ['obsidian', 'readability'],
+    collections: [COLLECTION_IDS.weekendEssays],
+    readState: 'later',
+    bookmarkedAt: '2026-12-03T20:15:00Z',
+    links: [
+      {
+        url: 'https://t.co/demo19',
+        expandedUrl: 'https://maggieappleton.com/garden-history',
+        domain: 'maggieappleton.com',
+        title: 'A Brief History & Ethos of the Digital Garden',
+      },
+    ],
+    likeCount: 2670,
+    repostCount: 510,
+  },
+  {
+    index: 20,
+    externalId: '1890000000000000120',
+    authorName: 'Vortex AI Lab',
+    authorHandle: 'vortexailab',
+    text: 'Open-weights multi-provider routing with local fallback: why BYOK apps earn developer trust immediately on Hacker News.',
+    summary: 'Why BYOK + zero-AI deterministic fallbacks win open-source trust.',
+    contentType: 'thread',
+    topic: 'ai-ml',
+    tags: ['ai-agents', 'privacy', 'open-source'],
+    readState: 'inbox',
+    bookmarkedAt: '2026-12-03T18:40:00Z',
+    threadBodies: [
+      '1/ Never require an account or proxy server just to call an LLM with the user’s own key.',
+      '2/ Always make sure search and categorization still work cleanly offline when AI is disabled.',
+    ],
+    likeCount: 1840,
+    repostCount: 390,
+  },
+  {
+    index: 21,
+    externalId: '1890000000000000121',
+    authorName: 'Pieter Levels',
+    authorHandle: 'levelsio',
+    text: 'Shipping in small daily increments beats disappearing for six months. Let users touch v0.1 early and polish the edges relentlessly.',
+    summary: 'Iterative shipping cadence for solo & open-source builders.',
+    contentType: 'tweet',
+    topic: 'startups-product',
+    tags: ['indie-dev', 'product'],
+    readState: 'archived',
+    bookmarkedAt: '2026-12-03T16:10:00Z',
+    likeCount: 4720,
+    repostCount: 620,
+  },
+  {
+    index: 22,
+    externalId: '1890000000000000122',
+    authorName: 'Stanford HAI',
+    authorHandle: 'StanfordHAI',
+    text: 'Benchmarking hybrid keyword + vector retrieval across noisy social micro-text: short posts benefit disproportionately from exact token matching.',
+    summary: 'Empirical benchmark showing BM25 + embeddings outperform pure vector search on tweets.',
+    contentType: 'article',
+    topic: 'research-papers',
+    tags: ['rag', 'sqlite'],
+    readState: 'later',
+    bookmarkedAt: '2026-12-03T14:00:00Z',
+    links: [
+      {
+        url: 'https://t.co/demo22',
+        expandedUrl: 'https://arxiv.org/abs/2504.11209',
+        domain: 'arxiv.org',
+        title: 'Hybrid Lexical-Dense Retrieval on Short Social Micro-Text',
+      },
+    ],
+    likeCount: 1290,
+    repostCount: 280,
+  },
+  {
+    index: 23,
+    externalId: '1890000000000000123',
+    authorName: 'ByteByteGo',
+    authorHandle: 'bytebytego',
+    text: 'Watch: How SQLite WAL mode achieves concurrent reads with zero lock contention on desktop apps.',
+    summary: 'Visual explainer of SQLite WAL mode internals.',
+    contentType: 'video',
+    topic: 'watch-media',
+    tags: ['sqlite', 'local-first'],
+    readState: 'inbox',
+    bookmarkedAt: '2026-12-03T11:30:00Z',
+    links: [
+      {
+        url: 'https://t.co/demo23',
+        expandedUrl: 'https://youtu.be/demo23sqlite',
+        domain: 'youtu.be',
+        title: 'SQLite WAL Mode Explained Visually',
+      },
+    ],
+    likeCount: 3580,
+    repostCount: 740,
+  },
+  {
+    index: 24,
+    externalId: '1890000000000000124',
+    authorName: 'Dieter Rams Archive',
+    authorHandle: 'ramsarchive',
+    text: 'Good design is as little design as possible. Less, but better — concentrating on the essential aspects without non-essentials.',
+    summary: 'Timeless visual reference from Braun industrial design archives.',
+    contentType: 'image',
+    topic: 'inspiration',
+    tags: ['design-systems', 'readability'],
+    collections: [COLLECTION_IDS.visualCraft],
+    readState: 'archived',
+    bookmarkedAt: '2026-12-03T08:45:00Z',
+    media: [
+      {
+        id: 'demo-media-24',
+        type: 'image',
+        url: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=1200',
+        width: 1200,
+        height: 900,
+        altText: 'Minimalist industrial hardware study',
+      },
+    ],
+    likeCount: 6890,
+    repostCount: 1250,
+  },
+];
+
+/** Builds a deterministic, Zod-validated 24-bookmark demo dataset for instant exploration. */
+export function createDemoDataset(): DemoDataset {
+  const topics: Topic[] = [...SYSTEM_TOPICS];
+
+  const tags: Tag[] = TAG_NAMES.map((name) =>
+    TagSchema.parse({
+      id: TAG_IDS[name],
+      name,
+      slug: name,
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+      deletedAt: null,
+    }),
+  );
+
+  const collections: Collection[] = [
+    CollectionSchema.parse({
+      id: COLLECTION_IDS.buildNext,
+      name: 'Build Next',
+      slug: 'build-next',
+      description: 'Architecture references, Rust crates, and engineering inspirations.',
+      icon: 'hammer',
+      color: '#3B82F6',
+      parentId: null,
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+    }),
+    CollectionSchema.parse({
+      id: COLLECTION_IDS.tauriPatterns,
+      name: 'Tauri Patterns',
+      slug: 'tauri-patterns',
+      description: 'Native desktop shell, WebView, and OS Keychain patterns.',
+      icon: 'layers',
+      color: '#0EA5E9',
+      parentId: COLLECTION_IDS.buildNext,
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+    }),
+    CollectionSchema.parse({
+      id: COLLECTION_IDS.visualCraft,
+      name: 'Visual & Motion Craft',
+      slug: 'visual-motion-craft',
+      description: 'Interfaces, warm paper typography, and spring animation studies.',
+      icon: 'sparkles',
+      color: '#EC4899',
+      parentId: null,
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+    }),
+    CollectionSchema.parse({
+      id: COLLECTION_IDS.weekendEssays,
+      name: 'Weekend Essays',
+      slug: 'weekend-essays',
+      description: 'Long-form essays on local-first software, PKM, and digital gardens.',
+      icon: 'bookmark',
+      color: '#F59E0B',
+      parentId: null,
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+    }),
+  ];
+
+  let nextThreadUuid = 1;
+  const bookmarks: Bookmark[] = DEMO_BOOKMARK_SPECS.map((spec) => {
+    const bookmarkId = BOOKMARK_UUID(spec.index);
+    const threadTweets = (spec.threadBodies ?? []).map((body, idx) => ({
+      id: THREAD_UUID(nextThreadUuid++),
+      bookmarkId,
+      externalId: `${spec.externalId}-t${idx + 1}`,
+      position: idx + 1,
+      text: body,
+      media: [],
+      links: [],
+      createdAt: spec.bookmarkedAt,
+    }));
+
+    return BookmarkSchema.parse({
+      id: bookmarkId,
+      externalId: spec.externalId,
+      url: `https://x.com/${spec.authorHandle}/status/${spec.externalId}`,
+      authorName: spec.authorName,
+      authorHandle: spec.authorHandle,
+      text: spec.text,
+      summary: spec.summary,
+      contentType: spec.contentType,
+      media: spec.media ?? [],
+      links: spec.links ?? [],
+      quote: spec.quote ?? null,
+      threadTweets,
+      topicId: SYSTEM_TOPIC_IDS[spec.topic],
+      tagIds: spec.tags.map((t) => TAG_IDS[t]),
+      collectionIds: [...(spec.collections ?? [])],
+      readState: spec.readState,
+      isPinned: spec.isPinned ?? false,
+      source: 'demo',
+      bookmarkedAt: spec.bookmarkedAt,
+      tweetCreatedAt: spec.bookmarkedAt,
+      likeCount: spec.likeCount,
+      repostCount: spec.repostCount,
+      createdAt: spec.bookmarkedAt,
+      updatedAt: spec.bookmarkedAt,
+      deletedAt: null,
+    });
+  });
+
+  const highlights: Highlight[] = [
+    HighlightSchema.parse({
+      id: HIGHLIGHT_UUID(1),
+      bookmarkId: BOOKMARK_UUID(1),
+      selectedText: 'Local-first software keeps your files on your own disk in SQLite',
+      note: 'Foundation for Tessel storage + Phase 2 E2EE delta sync.',
+      color: 'yellow',
+      sourceScope: 'tweet',
+      createdAt: '2026-12-05T18:20:00Z',
+      updatedAt: '2026-12-05T18:20:00Z',
+    }),
+    HighlightSchema.parse({
+      id: HIGHLIGHT_UUID(2),
+      bookmarkId: BOOKMARK_UUID(3),
+      selectedText: 'Springs naturally preserve velocity when interrupted mid-flight.',
+      note: 'Use Framer Motion spring physics in IdentityProvider.',
+      color: 'blue',
+      sourceScope: 'thread',
+      createdAt: '2026-12-05T16:35:00Z',
+      updatedAt: '2026-12-05T16:35:00Z',
+    }),
+    HighlightSchema.parse({
+      id: HIGHLIGHT_UUID(3),
+      bookmarkId: BOOKMARK_UUID(4),
+      selectedText: 'RRF (1 / (60 + rank)) merges keyword and semantic ranks',
+      note: 'Implement directly in Rust search module.',
+      color: 'green',
+      sourceScope: 'thread',
+      createdAt: '2026-12-05T15:10:00Z',
+      updatedAt: '2026-12-05T15:10:00Z',
+    }),
+    HighlightSchema.parse({
+      id: HIGHLIGHT_UUID(4),
+      bookmarkId: BOOKMARK_UUID(5),
+      selectedText: 'your notes and saved highlights are plain Markdown with clean YAML frontmatter',
+      note: 'Preserve <!-- tessel:user-notes --> blocks on mirror updates.',
+      color: 'purple',
+      sourceScope: 'tweet',
+      createdAt: '2026-12-05T14:25:00Z',
+      updatedAt: '2026-12-05T14:25:00Z',
+    }),
+    HighlightSchema.parse({
+      id: HIGHLIGHT_UUID(5),
+      bookmarkId: BOOKMARK_UUID(16),
+      selectedText: 'instant startup, real menus, zero layout shift, and predictable shortcuts.',
+      note: 'Checklist for PR #18 macOS polish audit.',
+      color: 'pink',
+      sourceScope: 'tweet',
+      createdAt: '2026-12-04T14:30:00Z',
+      updatedAt: '2026-12-04T14:30:00Z',
+    }),
+    HighlightSchema.parse({
+      id: HIGHLIGHT_UUID(6),
+      bookmarkId: BOOKMARK_UUID(20),
+      selectedText: 'search and categorization still work cleanly offline when AI is disabled.',
+      note: 'Zero-AI deterministic baseline must always stay first-class.',
+      color: 'yellow',
+      sourceScope: 'thread',
+      createdAt: '2026-12-03T18:55:00Z',
+      updatedAt: '2026-12-03T18:55:00Z',
+    }),
+  ];
+
+  const smartRules: SmartRule[] = [
+    SmartRuleSchema.parse({
+      id: RULE_UUID(1),
+      name: 'GitHub repositories → Dev Tools',
+      enabled: true,
+      priority: 10,
+      matchMode: 'all',
+      conditions: [{ field: 'domain', operator: 'equals', value: 'github.com' }],
+      actions: [
+        { type: 'assign_topic', topicId: SYSTEM_TOPIC_IDS['dev-tools'] },
+        { type: 'add_tags', tagNames: ['open-source', 'github'] },
+      ],
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+    }),
+    SmartRuleSchema.parse({
+      id: RULE_UUID(2),
+      name: 'Threads → Read Later queue',
+      enabled: true,
+      priority: 20,
+      matchMode: 'all',
+      conditions: [{ field: 'content_type', operator: 'equals', value: 'thread' }],
+      actions: [
+        { type: 'set_read_state', readState: 'later' },
+        { type: 'add_tags', tagNames: ['thread'] },
+      ],
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+    }),
+    SmartRuleSchema.parse({
+      id: RULE_UUID(3),
+      name: 'Design inspiration → Pin to Visual Craft',
+      enabled: true,
+      priority: 30,
+      matchMode: 'any',
+      conditions: [
+        { field: 'domain', operator: 'equals', value: 'cosmos.so' },
+        { field: 'text', operator: 'contains', value: 'typography' },
+      ],
+      actions: [
+        { type: 'add_to_collection', collectionId: COLLECTION_IDS.visualCraft },
+        { type: 'pin', isPinned: true },
+      ],
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+    }),
+  ];
+
+  return {
+    topics,
+    tags,
+    collections,
+    bookmarks,
+    highlights,
+    smartRules,
+  };
+}
