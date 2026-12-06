@@ -30,6 +30,9 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
             "show" => show_main_window(app),
             "sync" => {
                 let _ = app.emit(TRAY_EVENT_SYNC_REQUESTED, ());
+                if let Some(state) = app.try_state::<crate::AppState>() {
+                    state.scheduler.request_immediate_sync();
+                }
             }
             "quit" => {
                 app.exit(0);

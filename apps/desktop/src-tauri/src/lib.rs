@@ -9,17 +9,27 @@ pub mod secrets;
 pub mod tray;
 
 use db::Database;
+use ingestion::SyncScheduler;
 use secrets::{OsKeychainStore, SecretStore};
 
 /// Shared application state managed by Tauri across all IPC handlers.
 pub struct AppState {
     pub secrets: Arc<dyn SecretStore>,
     pub db: Arc<Database>,
+    pub scheduler: Arc<SyncScheduler>,
 }
 
 impl AppState {
-    pub fn new(secrets: Arc<dyn SecretStore>, db: Arc<Database>) -> Self {
-        Self { secrets, db }
+    pub fn new(
+        secrets: Arc<dyn SecretStore>,
+        db: Arc<Database>,
+        scheduler: Arc<SyncScheduler>,
+    ) -> Self {
+        Self {
+            secrets,
+            db,
+            scheduler,
+        }
     }
 }
 
@@ -56,14 +66,20 @@ pub fn run() {
         .setup(|app| {
             let app_data_dir = app.path().app_data_dir()?;
             let db_path = app_data_dir.join("tessel.db");
-            let db = Database::open_file(&db_path)
-                .map_err(|err| std::io::Error::new(std::io::ErrorKind::Other, err.to_string()))?;
+            let db = Arc::new(
+                Database::open_file(&db_path)
+                    .map_err(|err| std::io::Error::new(std::io::ErrorKind::Other, err.to_string()))?,
+            );
+            let secrets: Arc<dyn SecretStore> = Arc::new(OsKeychainStore::new());
+            let scheduler = Arc::new(SyncScheduler::from_db(&db));
 
             app.manage(AppState::new(
-                Arc::new(OsKeychainStore::new()),
-                Arc::new(db),
+                Arc::clone(&secrets),
+                Arc::clone(&db),
+                Arc::clone(&scheduler),
             ));
             tray::setup_tray(app)?;
+            SyncScheduler::spawn_background_loop(scheduler, secrets, db, app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -92,6 +108,17 @@ pub fn run() {
             ingestion::commands::close_x_login_window,
             ingestion::commands::save_x_session_cookies,
             ingestion::commands::sync_x_bookmarks_now,
+            ingestion::commands::paste_x_url_bookmark,
+            ingestion::commands::import_bookmarks_json,
+            ingestion::commands::import_bookmarks_file,
+            ingestion::commands::start_x_api_pkce_auth,
+            ingestion::commands::complete_x_api_pkce_auth,
+            ingestion::commands::save_x_api_tokens,
+            ingestion::commands::clear_x_api_tokens,
+            ingestion::commands::sync_x_api_v2_bookmarks_now,
+            ingestion::commands::get_sync_scheduler_status,
+            ingestion::commands::configure_sync_scheduler,
+            ingestion::commands::trigger_background_sync_now,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tessel desktop application");
