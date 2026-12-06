@@ -6,8 +6,8 @@ use rusqlite::types::Value;
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension};
 
 use super::models::{
-    BookmarkRecord, CollectionRecord, DbError, HighlightRecord, LibrarySnapshot, SearchQueryInput,
-    SearchResultRecord, SmartRuleRecord, TagRecord, TopicRecord,
+    ArticleCacheRecord, BookmarkRecord, CollectionRecord, DbError, HighlightRecord,
+    LibrarySnapshot, SearchQueryInput, SearchResultRecord, SmartRuleRecord, TagRecord, TopicRecord,
 };
 use super::search::{
     cosine_similarity, decode_f32_vec, encode_f32_vec, rrf_fuse, sanitize_fts5_query, FtsCandidate,
@@ -935,6 +935,67 @@ impl Database {
         let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
         rows.collect::<Result<HashSet<_>, _>>()
             .map_err(DbError::from)
+    }
+
+    pub fn upsert_article_cache(&self, record: &ArticleCacheRecord) -> Result<(), DbError> {
+        let conn = self.lock()?;
+        conn.execute(
+            "INSERT INTO article_cache (
+                bookmark_id, url, title, byline, site_name,
+                hero_image_url, markdown_content, reading_time_min, fetched_at
+             )
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+             ON CONFLICT(bookmark_id) DO UPDATE SET
+                url = excluded.url,
+                title = excluded.title,
+                byline = excluded.byline,
+                site_name = excluded.site_name,
+                hero_image_url = excluded.hero_image_url,
+                markdown_content = excluded.markdown_content,
+                reading_time_min = excluded.reading_time_min,
+                fetched_at = excluded.fetched_at",
+            params![
+                record.bookmark_id,
+                record.url,
+                record.title,
+                record.byline,
+                record.site_name,
+                record.hero_image_url,
+                record.markdown_content,
+                record.reading_time_min,
+                record.fetched_at,
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_article_cache(
+        &self,
+        bookmark_id: &str,
+    ) -> Result<Option<ArticleCacheRecord>, DbError> {
+        let conn = self.lock()?;
+        conn.query_row(
+            "SELECT bookmark_id, url, title, byline, site_name, hero_image_url,
+                    markdown_content, reading_time_min, fetched_at
+             FROM article_cache
+             WHERE bookmark_id = ?1",
+            params![bookmark_id],
+            |row| {
+                Ok(ArticleCacheRecord {
+                    bookmark_id: row.get(0)?,
+                    url: row.get(1)?,
+                    title: row.get(2)?,
+                    byline: row.get(3)?,
+                    site_name: row.get(4)?,
+                    hero_image_url: row.get(5)?,
+                    markdown_content: row.get(6)?,
+                    reading_time_min: row.get(7)?,
+                    fetched_at: row.get(8)?,
+                })
+            },
+        )
+        .optional()
+        .map_err(DbError::from)
     }
 
     pub fn get_library_snapshot(&self) -> Result<LibrarySnapshot, DbError> {

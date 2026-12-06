@@ -5,6 +5,7 @@ use tauri::Manager;
 
 pub mod db;
 pub mod ingestion;
+pub mod reader;
 pub mod secrets;
 pub mod tray;
 
@@ -119,6 +120,8 @@ pub fn run() {
             ingestion::commands::get_sync_scheduler_status,
             ingestion::commands::configure_sync_scheduler,
             ingestion::commands::trigger_background_sync_now,
+            reader::commands::reader_get_cached_article,
+            reader::commands::reader_unfurl_article,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tessel desktop application");

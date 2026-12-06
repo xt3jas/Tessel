@@ -211,6 +211,23 @@ pub struct SearchResultRecord {
     pub snippet: Option<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArticleCacheRecord {
+    pub bookmark_id: String,
+    pub url: String,
+    pub title: String,
+    #[serde(default)]
+    pub byline: Option<String>,
+    #[serde(default)]
+    pub site_name: Option<String>,
+    #[serde(default)]
+    pub hero_image_url: Option<String>,
+    pub markdown_content: String,
+    pub reading_time_min: i64,
+    pub fetched_at: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LibrarySnapshot {
