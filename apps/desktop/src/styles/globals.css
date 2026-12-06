@@ -1,0 +1,172 @@
+@import "tailwindcss";
+
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Fallback defaults matching apple-craft before runtime hydration */
+  --tessel-bg-canvas: #f6f6f8;
+  --tessel-bg-sidebar: rgba(244, 245, 248, 0.76);
+  --tessel-bg-card: #ffffff;
+  --tessel-bg-elevated: rgba(255, 255, 255, 0.92);
+  --tessel-border-color: rgba(15, 23, 42, 0.08);
+  --tessel-border-width: 1px;
+  --tessel-glass-blur: 20px;
+  --tessel-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.04);
+  --tessel-shadow-elevated: 0 12px 32px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --tessel-accent: #0a84ff;
+  --tessel-accent-soft: rgba(10, 132, 255, 0.12);
+  --tessel-text-primary: #111827;
+  --tessel-text-secondary: #4b5563;
+  --tessel-text-muted: #8e95a2;
+  --tessel-font-heading: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+  --tessel-font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+  --tessel-font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+  --tessel-font-size-base: 14px;
+  --tessel-font-weight-heading: 600;
+  --tessel-tracking-heading: -0.012em;
+  --tessel-tracking-body: 0em;
+  --tessel-radius-card: 14px;
+  --tessel-radius-control: 9px;
+  --tessel-radius-pill: 999px;
+  --tessel-card-padding: 18px;
+  --tessel-grid-gap: 16px;
+  --tessel-motion-fast: 140ms;
+  --tessel-motion-normal: 240ms;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--tessel-bg-canvas);
+  color: var(--tessel-text-primary);
+  font-family: var(--tessel-font-body);
+  font-size: var(--tessel-font-size-base);
+  letter-spacing: var(--tessel-tracking-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition:
+    background-color var(--tessel-motion-normal) var(--ease-out),
+    color var(--tessel-motion-fast) var(--ease-out);
+}
+
+.tessel-heading {
+  font-family: var(--tessel-font-heading);
+  font-weight: var(--tessel-font-weight-heading);
+  letter-spacing: var(--tessel-tracking-heading);
+}
+
+.tessel-mono {
+  font-family: var(--tessel-font-mono);
+}
+
+.tessel-canvas {
+  background-color: var(--tessel-bg-canvas);
+  color: var(--tessel-text-primary);
+}
+
+.tessel-sidebar {
+  background-color: var(--tessel-bg-sidebar);
+  backdrop-filter: blur(var(--tessel-glass-blur));
+  -webkit-backdrop-filter: blur(var(--tessel-glass-blur));
+  border-color: var(--tessel-border-color);
+}
+
+.tessel-elevated {
+  background-color: var(--tessel-bg-elevated);
+  border: var(--tessel-border-width) solid var(--tessel-border-color);
+  box-shadow: var(--tessel-shadow-elevated);
+  backdrop-filter: blur(var(--tessel-glass-blur));
+  -webkit-backdrop-filter: blur(var(--tessel-glass-blur));
+}
+
+.tessel-card {
+  background-color: var(--tessel-bg-card);
+  border: var(--tessel-border-width) solid var(--tessel-border-color);
+  border-radius: var(--tessel-radius-card);
+  padding: var(--tessel-card-padding);
+  box-shadow: var(--tessel-shadow-card);
+  transition:
+    transform var(--tessel-motion-fast) var(--ease-out),
+    border-color var(--tessel-motion-fast) var(--ease-out),
+    box-shadow var(--tessel-motion-fast) var(--ease-out),
+    background-color var(--tessel-motion-fast) var(--ease-out);
+}
+
+.tessel-control {
+  border-radius: var(--tessel-radius-control);
+  border: 1px solid var(--tessel-border-color);
+}
+
+.tessel-pill {
+  border-radius: var(--tessel-radius-pill);
+}
+
+.tessel-pressable {
+  transition:
+    transform 150ms var(--ease-out),
+    background-color var(--tessel-motion-fast) var(--ease-out),
+    border-color var(--tessel-motion-fast) var(--ease-out),
+    color var(--tessel-motion-fast) var(--ease-out),
+    opacity 150ms var(--ease-out);
+}
+
+.tessel-pressable:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-tessel-hover="lift"] .tessel-card-interactive:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--tessel-shadow-elevated);
+  }
+
+  [data-tessel-hover="border-glow"] .tessel-card-interactive:hover {
+    border-color: var(--tessel-accent);
+    box-shadow: 0 0 0 1px var(--tessel-accent-soft);
+  }
+
+  [data-tessel-hover="subtle-tint"] .tessel-card-interactive:hover {
+    background-color: var(--tessel-bg-elevated);
+    border-color: var(--tessel-accent-soft);
+  }
+}
+
+/* Native macOS overlay titlebar drag regions */
+.tessel-drag-region {
+  -webkit-app-region: drag;
+}
+
+.tessel-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[data-tessel-motion="reduced"] *,
+[data-tessel-motion="reduced"] *::before,
+[data-tessel-motion="reduced"] *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+}
