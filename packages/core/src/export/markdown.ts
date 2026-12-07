@@ -60,24 +60,39 @@ export function slugifyFilename(
   return `${datePart}-${handlePart}-${slugPart}-${idSuffix}.md`;
 }
 
+const USER_NOTES_MARKER_LINE_RE = /^[ \t]*<!-- tessel:user-notes -->[ \t]*(?:\r?\n|$)/gm;
+
 /**
- * Extracts everything appearing after `USER_NOTES_MARKER` so re-mirroring
- * preserves manual Obsidian user notes verbatim.
+ * Locates the last standalone `<!-- tessel:user-notes -->` marker line so
+ * inline mentions of the marker text inside tweet/highlight prose are ignored.
+ */
+export function findUserNotesMarkerOffset(
+  content: string,
+): { markerStart: number; contentStart: number } | null {
+  USER_NOTES_MARKER_LINE_RE.lastIndex = 0;
+  let lastMatch: RegExpExecArray | null = null;
+  let match: RegExpExecArray | null = USER_NOTES_MARKER_LINE_RE.exec(content);
+  while (match !== null) {
+    lastMatch = match;
+    if (match[0].length === 0) break;
+    match = USER_NOTES_MARKER_LINE_RE.exec(content);
+  }
+  if (!lastMatch) return null;
+  return {
+    markerStart: lastMatch.index,
+    contentStart: lastMatch.index + lastMatch[0].length,
+  };
+}
+
+/**
+ * Extracts everything appearing after the standalone `USER_NOTES_MARKER` line so
+ * re-mirroring preserves manual Obsidian user notes verbatim.
  */
 export function extractPreservedUserNotes(existingContent: string): string | null {
-  const markerIndex = existingContent.indexOf(USER_NOTES_MARKER);
-  if (markerIndex === -1) return null;
+  const span = findUserNotesMarkerOffset(existingContent);
+  if (!span) return null;
 
-  const afterMarkerStart = markerIndex + USER_NOTES_MARKER.length;
-  let remainder = existingContent.slice(afterMarkerStart);
-
-  // Strip the single immediate line break after the marker line while keeping user blank lines/text intact.
-  if (remainder.startsWith('\r\n')) {
-    remainder = remainder.slice(2);
-  } else if (remainder.startsWith('\n')) {
-    remainder = remainder.slice(1);
-  }
-
+  const remainder = existingContent.slice(span.contentStart);
   return remainder.length > 0 ? remainder : null;
 }
 

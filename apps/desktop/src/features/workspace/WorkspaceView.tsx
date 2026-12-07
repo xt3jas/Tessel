@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AppSettingsSchema,
+  ObsidianConfigSchema,
   type AppSettings,
   type Bookmark,
   type Highlight,
+  type ObsidianConfig,
   type ReadState,
   type WorkspacePreset,
 } from '@tessel/core';
@@ -12,6 +14,7 @@ import type { LibrarySnapshot, SyncSummary, TesselBridge } from '../../bridge/in
 import { useIdentity } from '../../theme/index.js';
 import { APP_SETTINGS_KEY } from '../onboarding/presets.js';
 import { ReaderDrawer } from '../reader/index.js';
+import { ObsidianSyncPanel, buildObsidianMirrorItems } from '../settings/index.js';
 import { AppShell } from './AppShell.js';
 import { BookmarkFeed } from './BookmarkFeed.js';
 import { CommandPalette } from './CommandPalette.js';
@@ -48,6 +51,7 @@ export function WorkspaceView({
   const [syncStatusMessage, setSyncStatusMessage] = useState<string | null>(null);
   const [openedBookmark, setOpenedBookmark] = useState<Bookmark | null>(null);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const [isObsidianOpen, setIsObsidianOpen] = useState(false);
 
   // Sync local snapshot if parent passes a refreshed snapshot
   useEffect(() => {
@@ -59,9 +63,30 @@ export function WorkspaceView({
     setFeedView(activeIdentity.layout.defaultFeedView);
   }, [activeIdentity.id, activeIdentity.layout.defaultFeedView]);
 
-  const refreshSnapshot = useCallback(async () => {
+  const obsidianConfig = useMemo(
+    () => settings?.obsidian ?? ObsidianConfigSchema.parse({}),
+    [settings?.obsidian],
+  );
+
+  const runAutoMirror = useCallback(
+    async (latestSnapshot: LibrarySnapshot) => {
+      if (
+        !obsidianConfig.enabled ||
+        !obsidianConfig.autoMirrorOnSync ||
+        !obsidianConfig.vaultPath
+      ) {
+        return;
+      }
+      const items = buildObsidianMirrorItems(latestSnapshot, obsidianConfig);
+      await bridge.mirrorObsidianFiles(obsidianConfig.vaultPath, items);
+    },
+    [bridge, obsidianConfig],
+  );
+
+  const refreshSnapshot = useCallback(async (): Promise<LibrarySnapshot> => {
     const latest = await bridge.getLibrarySnapshot();
     setSnapshot(latest);
+    return latest;
   }, [bridge]);
 
   // Global Cmd+K / Ctrl+K shortcut listener for instant Command Palette
@@ -98,7 +123,7 @@ export function WorkspaceView({
               ? `Synced +${summary.insertedOrUpdated}`
               : 'Up to date',
           );
-          void refreshSnapshot();
+          void refreshSnapshot().then((latest) => runAutoMirror(latest)).catch(() => {});
         }),
       );
       unsubs.push(
@@ -117,7 +142,7 @@ export function WorkspaceView({
         unsub();
       }
     };
-  }, [bridge, refreshSnapshot]);
+  }, [bridge, refreshSnapshot, runAutoMirror]);
 
   const handleSyncNow = useCallback(() => {
     setIsSyncing(true);
@@ -128,7 +153,7 @@ export function WorkspaceView({
         setSyncStatusMessage(
           summary.insertedOrUpdated > 0 ? `Synced +${summary.insertedOrUpdated}` : 'Up to date',
         );
-        return refreshSnapshot();
+        return refreshSnapshot().then((latest) => runAutoMirror(latest));
       })
       .catch((err) => {
         setSyncStatusMessage(err instanceof Error ? err.message : 'Sync skipped');
@@ -136,7 +161,7 @@ export function WorkspaceView({
       .finally(() => {
         setIsSyncing(false);
       });
-  }, [bridge, refreshSnapshot]);
+  }, [bridge, refreshSnapshot, runAutoMirror]);
 
   const allBookmarks = snapshot?.bookmarks ?? [];
   const counts = useMemo(() => computeLibraryCounts(allBookmarks), [allBookmarks]);
@@ -305,6 +330,24 @@ export function WorkspaceView({
     [activeIdentity.id, bridge, onUpdateSettings, settings],
   );
 
+  const handleUpdateObsidianConfig = useCallback(
+    async (nextObsidian: ObsidianConfig) => {
+      const nextSettings = AppSettingsSchema.parse({
+        ...(settings ?? {
+          activeIdentityId: activeIdentity.id,
+          onboardingCompleted: true,
+        }),
+        obsidian: {
+          ...nextObsidian,
+          vaultPath: nextObsidian.vaultPath?.trim() ? nextObsidian.vaultPath.trim() : null,
+        },
+      });
+      await bridge.setSetting(APP_SETTINGS_KEY, nextSettings);
+      onUpdateSettings?.(nextSettings);
+    },
+    [activeIdentity.id, bridge, onUpdateSettings, settings],
+  );
+
   return (
     <>
       <AppShell
@@ -321,6 +364,7 @@ export function WorkspaceView({
         syncStatusMessage={syncStatusMessage}
         onSyncNow={handleSyncNow}
         onOpenCommandPalette={handleOpenCommandPalette}
+        onOpenObsidianModal={() => setIsObsidianOpen(true)}
         onReopenOnboarding={onReopenOnboarding}
       >
         <BookmarkFeed
@@ -346,7 +390,17 @@ export function WorkspaceView({
         onSelectFeedView={setFeedView}
         onSwitchOrgPreset={handleSwitchOrgPreset}
         onSyncNow={handleSyncNow}
+        onOpenObsidianModal={() => setIsObsidianOpen(true)}
         onReopenOnboarding={onReopenOnboarding}
+      />
+
+      <ObsidianSyncPanel
+        isOpen={isObsidianOpen}
+        onClose={() => setIsObsidianOpen(false)}
+        bridge={bridge}
+        snapshot={snapshot}
+        config={obsidianConfig}
+        onUpdateConfig={handleUpdateObsidianConfig}
       />
 
       {openedBookmark ? (
