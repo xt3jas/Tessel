@@ -27,6 +27,7 @@ import type {
   SecretsStatus,
   SyncSummary,
   TesselBridge,
+  TextFileSelection,
 } from './types.js';
 
 export const BROWSER_STORE_STORAGE_KEY = 'tessel:browser-store:v1';
@@ -921,6 +922,10 @@ export function createBrowserFallbackBridge(options?: { persist?: boolean }): Te
         }
       }
       return defaultFileName;
+    },
+
+    async openTextFile(): Promise<TextFileSelection | null> {
+      return null;
     },
 
     async pickDirectory(): Promise<string | null> {

@@ -126,6 +126,7 @@ pub fn run() {
             obsidian::commands::obsidian_inspect_vault,
             obsidian::commands::obsidian_mirror_files,
             obsidian::commands::export_write_text_file,
+            obsidian::commands::export_read_text_file,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tessel desktop application");
