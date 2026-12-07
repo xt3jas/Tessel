@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "identifier": "app.tessel.desktop",
   "build": {
-    "beforeDevCommand": "",
+    "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:5173",
-    "beforeBuildCommand": "",
+    "beforeBuildCommand": "npm --prefix ../.. run build",
     "frontendDist": "../dist"
   },
   "app": {
@@ -32,8 +32,19 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "category": "Productivity",
+    "shortDescription": "Local-first X bookmarks library and knowledge base",
+    "longDescription": "Tessel turns your X (Twitter) bookmarks into a calm, local-first library and knowledge base with FTS5 search, Obsidian Markdown vault mirroring, Knowledge Graph exploration, and adaptive 5D UI themes.",
+    "copyright": "Copyright © 2026 Tejas Shandilya",
     "icon": [
-      "icons/icon.png"
-    ]
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "12.0"
+    }
   }
 }

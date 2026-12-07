@@ -20,6 +20,8 @@
     "test": "node scripts/run-workspaces.mjs test",
     "build": "node scripts/run-workspaces.mjs build",
     "lint": "node scripts/run-workspaces.mjs lint",
-    "dev:web": "npm run dev --workspace=@tessel/desktop"
+    "dev:web": "npm run dev --workspace=@tessel/desktop",
+    "tauri:dev": "npm run tauri:dev --workspace=@tessel/desktop",
+    "tauri:build": "npm run tauri:build --workspace=@tessel/desktop"
   }
 }
