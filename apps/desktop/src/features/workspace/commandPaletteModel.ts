@@ -81,8 +81,10 @@ export type PaletteActionId =
   | 'view_masonry'
   | 'view_list'
   | 'view_tri_pane'
+  | 'toggle_graph'
   | 'open_theme_studio'
   | 'open_obsidian'
+  | 'open_settings'
   | 'open_onboarding';
 
 export type PaletteItem =
@@ -335,6 +337,14 @@ export function buildPaletteItems({
       subtitle: 'Display compact list beside live reading preview pane',
     },
     {
+      id: 'action:toggle_graph',
+      group: 'Actions',
+      kind: 'action',
+      actionId: 'toggle_graph',
+      title: 'Toggle Knowledge Graph View',
+      subtitle: 'Explore bookmarks, topics, tags, and authors visually',
+    },
+    {
       id: 'action:open_theme_studio',
       group: 'Actions',
       kind: 'action',
@@ -349,6 +359,14 @@ export function buildPaletteItems({
       actionId: 'open_obsidian',
       title: 'Obsidian Vault & Exports',
       subtitle: 'Configure live Markdown vault mirror or export JSON / CSV / Markdown',
+    },
+    {
+      id: 'action:open_settings',
+      group: 'Actions',
+      kind: 'action',
+      actionId: 'open_settings',
+      title: 'Open Settings & Smart Rules',
+      subtitle: 'Configure background sync, Smart Rules, OS Keychain AI, and E2EE preview',
     },
     {
       id: 'action:open_onboarding',

@@ -170,3 +170,45 @@ body {
   transition-duration: 0.01ms !important;
   animation-duration: 0.01ms !important;
 }
+
+/* macOS keyboard accessibility, focus ring, selection, and native scrollbar polish */
+:focus-visible {
+  outline: 2px solid var(--tessel-accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background-color: var(--tessel-accent-soft);
+  color: var(--tessel-text-primary);
+}
+
+.tessel-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.5rem;
+  z-index: 60;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--tessel-radius-control);
+  background-color: var(--tessel-accent);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.tessel-skip-link:focus {
+  left: 0.75rem;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--tessel-border-color);
+  border-radius: 999px;
+}

@@ -11,11 +11,13 @@ import {
   Layers,
   LayoutGrid,
   LayoutList,
+  Network,
   Palette,
   Pin,
   RefreshCw,
   RotateCcw,
   Search,
+  Settings,
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
@@ -38,9 +40,12 @@ export interface AppShellProps {
   isSyncing: boolean;
   syncStatusMessage?: string | null;
   onSyncNow: () => void;
+  isGraphView?: boolean;
+  onToggleGraphView?: () => void;
   onOpenCommandPalette?: () => void;
   onOpenThemeStudio?: () => void;
   onOpenObsidianModal?: () => void;
+  onOpenSettingsModal?: () => void;
   onReopenOnboarding: () => void;
   children: ReactNode;
 }
@@ -220,9 +225,12 @@ interface FeedToolbarControlsProps {
   onSelectIdentity: (id: string) => void;
   isSyncing: boolean;
   onSyncNow: () => void;
+  isGraphView?: boolean;
+  onToggleGraphView?: () => void;
   onOpenCommandPalette?: () => void;
   onOpenThemeStudio?: () => void;
   onOpenObsidianModal?: () => void;
+  onOpenSettingsModal?: () => void;
   onReopenOnboarding: () => void;
 }
 
@@ -236,9 +244,12 @@ function FeedToolbarControls({
   onSelectIdentity,
   isSyncing,
   onSyncNow,
+  isGraphView,
+  onToggleGraphView,
   onOpenCommandPalette,
   onOpenThemeStudio,
   onOpenObsidianModal,
+  onOpenSettingsModal,
   onReopenOnboarding,
 }: FeedToolbarControlsProps) {
   return (
@@ -341,6 +352,26 @@ function FeedToolbarControls({
         </select>
       </div>
 
+      {onToggleGraphView ? (
+        <button
+          type="button"
+          onClick={onToggleGraphView}
+          aria-pressed={Boolean(isGraphView)}
+          aria-label="Knowledge Graph"
+          title="Knowledge Graph View"
+          className="tessel-pressable tessel-control px-2.5 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+          style={{
+            backgroundColor: isGraphView
+              ? 'var(--tessel-accent-soft)'
+              : 'var(--tessel-bg-card)',
+            color: isGraphView ? 'var(--tessel-accent)' : 'var(--tessel-text-primary)',
+          }}
+        >
+          <Network className="h-3.5 w-3.5" />
+          <span className="hidden md:inline">Graph</span>
+        </button>
+      ) : null}
+
       {onOpenThemeStudio ? (
         <button
           type="button"
@@ -370,6 +401,22 @@ function FeedToolbarControls({
           }}
         >
           <FileCode2 className="h-3.5 w-3.5" />
+        </button>
+      ) : null}
+
+      {onOpenSettingsModal ? (
+        <button
+          type="button"
+          onClick={onOpenSettingsModal}
+          title="Settings & Smart Rules"
+          aria-label="Open Settings"
+          className="tessel-pressable tessel-control p-1.5 cursor-pointer"
+          style={{
+            backgroundColor: 'var(--tessel-bg-card)',
+            color: 'var(--tessel-text-secondary)',
+          }}
+        >
+          <Settings className="h-3.5 w-3.5" />
         </button>
       ) : null}
 
@@ -408,9 +455,12 @@ export function AppShell({
   isSyncing,
   syncStatusMessage,
   onSyncNow,
+  isGraphView,
+  onToggleGraphView,
   onOpenCommandPalette,
   onOpenThemeStudio,
   onOpenObsidianModal,
+  onOpenSettingsModal,
   onReopenOnboarding,
   children,
 }: AppShellProps) {
@@ -433,9 +483,12 @@ export function AppShell({
       onSelectIdentity={(id) => void selectIdentity(id)}
       isSyncing={isSyncing}
       onSyncNow={onSyncNow}
+      isGraphView={isGraphView}
+      onToggleGraphView={onToggleGraphView}
       onOpenCommandPalette={onOpenCommandPalette}
       onOpenThemeStudio={onOpenThemeStudio}
       onOpenObsidianModal={onOpenObsidianModal}
+      onOpenSettingsModal={onOpenSettingsModal}
       onReopenOnboarding={onReopenOnboarding}
     />
   );
@@ -447,6 +500,9 @@ export function AppShell({
         data-chrome-mode="floating-minimal-pill"
         className="tessel-canvas min-h-screen flex flex-col"
       >
+        <a href="#tessel-main-content" className="tessel-skip-link">
+          Skip to content
+        </a>
         <header className="sticky top-0 z-20 px-4 pt-4 pb-2 flex justify-center pointer-events-none">
           <div className="pointer-events-auto tessel-elevated tessel-pill px-4 py-2 flex flex-wrap items-center justify-center gap-3 max-w-5xl w-full">
             <div className="flex items-center gap-2">
@@ -526,7 +582,7 @@ export function AppShell({
           </div>
         ) : null}
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-6 space-y-5">
+        <main id="tessel-main-content" className="mx-auto w-full max-w-6xl flex-1 px-6 py-6 space-y-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h1 className="tessel-heading text-2xl">{sectionTitle}</h1>
             <span className="tessel-mono text-xs" style={{ color: 'var(--tessel-text-muted)' }}>
@@ -598,7 +654,7 @@ export function AppShell({
             {sharedToolbar}
           </header>
 
-          <main className="flex-1 p-5 overflow-y-auto">{children}</main>
+          <main id="tessel-main-content" className="flex-1 p-5 overflow-y-auto">{children}</main>
         </div>
       </div>
     );
@@ -687,7 +743,7 @@ export function AppShell({
           {sharedToolbar}
         </header>
 
-        <main className="flex-1 px-6 py-5 overflow-y-auto">{children}</main>
+        <main id="tessel-main-content" className="flex-1 px-6 py-5 overflow-y-auto">{children}</main>
       </div>
     </div>
   );

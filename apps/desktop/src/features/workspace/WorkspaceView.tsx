@@ -8,14 +8,21 @@ import {
   type IdentityPack,
   type ObsidianConfig,
   type ReadState,
+  type SmartRule,
+  type Tag,
   type WorkspacePreset,
 } from '@tessel/core';
 
 import type { LibrarySnapshot, SyncSummary, TesselBridge } from '../../bridge/index.js';
 import { useIdentity } from '../../theme/index.js';
+import { KnowledgeGraphView } from '../graph/index.js';
 import { APP_SETTINGS_KEY } from '../onboarding/presets.js';
 import { ReaderDrawer } from '../reader/index.js';
-import { ObsidianSyncPanel, buildObsidianMirrorItems } from '../settings/index.js';
+import {
+  ObsidianSyncPanel,
+  SettingsModal,
+  buildObsidianMirrorItems,
+} from '../settings/index.js';
 import { ThemeStudioModal } from '../theme-studio/index.js';
 import { AppShell } from './AppShell.js';
 import { BookmarkFeed } from './BookmarkFeed.js';
@@ -55,6 +62,8 @@ export function WorkspaceView({
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [isObsidianOpen, setIsObsidianOpen] = useState(false);
   const [isThemeStudioOpen, setIsThemeStudioOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isGraphView, setIsGraphView] = useState(false);
 
   // Sync local snapshot if parent passes a refreshed snapshot
   useEffect(() => {
@@ -263,7 +272,13 @@ export function WorkspaceView({
   const { focusedIndex, setFocusedIndex } = useFeedKeyboardNav({
     bookmarks: filteredBookmarks,
     actions,
-    enabled: openedBookmark === null && !isPaletteOpen,
+    enabled:
+      openedBookmark === null &&
+      !isPaletteOpen &&
+      !isObsidianOpen &&
+      !isThemeStudioOpen &&
+      !isSettingsOpen &&
+      !isGraphView,
   });
 
   const handleResetFilters = useCallback(() => {
@@ -366,13 +381,45 @@ export function WorkspaceView({
     [bridge, onUpdateSettings, settings],
   );
 
+  const handleRuleSaved = useCallback((savedRule: SmartRule) => {
+    setSnapshot((prev) => {
+      if (!prev) return prev;
+      const idx = prev.smartRules.findIndex((r) => r.id === savedRule.id);
+      const nextRules =
+        idx >= 0
+          ? prev.smartRules.map((r) => (r.id === savedRule.id ? savedRule : r))
+          : [...prev.smartRules, savedRule];
+      return { ...prev, smartRules: nextRules };
+    });
+  }, []);
+
+  const handleRulesLibraryUpdated = useCallback(
+    (updatedBookmarks: Bookmark[], newTags: Tag[]) => {
+      setSnapshot((prev) => {
+        if (!prev) return prev;
+        const bmMap = new Map(updatedBookmarks.map((b) => [b.id, b]));
+        const existingTagIds = new Set(prev.tags.map((t) => t.id));
+        const addedTags = newTags.filter((t) => !existingTagIds.has(t.id));
+        return {
+          ...prev,
+          tags: [...prev.tags, ...addedTags],
+          bookmarks: prev.bookmarks.map((b) => bmMap.get(b.id) ?? b),
+        };
+      });
+    },
+    [],
+  );
+
   return (
     <>
       <AppShell
         snapshot={snapshot}
         counts={counts}
         activeNav={activeNav}
-        onSelectNav={setActiveNav}
+        onSelectNav={(nav) => {
+          setActiveNav(nav);
+          setIsGraphView(false);
+        }}
         queryText={queryText}
         onQueryTextChange={setQueryText}
         feedView={feedView}
@@ -381,20 +428,40 @@ export function WorkspaceView({
         isSyncing={isSyncing}
         syncStatusMessage={syncStatusMessage}
         onSyncNow={handleSyncNow}
+        isGraphView={isGraphView}
+        onToggleGraphView={() => setIsGraphView((g) => !g)}
         onOpenCommandPalette={handleOpenCommandPalette}
         onOpenThemeStudio={() => setIsThemeStudioOpen(true)}
         onOpenObsidianModal={() => setIsObsidianOpen(true)}
+        onOpenSettingsModal={() => setIsSettingsOpen(true)}
         onReopenOnboarding={onReopenOnboarding}
       >
-        <BookmarkFeed
-          bookmarks={filteredBookmarks}
-          topicLookup={topicLookup}
-          viewMode={feedView}
-          focusedIndex={focusedIndex}
-          onFocusIndex={setFocusedIndex}
-          actions={actions}
-          onResetFilters={handleResetFilters}
-        />
+        {isGraphView ? (
+          <KnowledgeGraphView
+            snapshot={snapshot}
+            onOpenBookmark={(bm) => setOpenedBookmark(bm)}
+            onFilterByNav={(nav) => {
+              setActiveNav(nav);
+              setIsGraphView(false);
+            }}
+            onFilterByQuery={(q) => {
+              setActiveNav({ kind: 'all' });
+              setQueryText(q);
+              setIsGraphView(false);
+            }}
+            onExitGraph={() => setIsGraphView(false)}
+          />
+        ) : (
+          <BookmarkFeed
+            bookmarks={filteredBookmarks}
+            topicLookup={topicLookup}
+            viewMode={feedView}
+            focusedIndex={focusedIndex}
+            onFocusIndex={setFocusedIndex}
+            actions={actions}
+            onResetFilters={handleResetFilters}
+          />
+        )}
       </AppShell>
 
       <CommandPalette
@@ -405,11 +472,31 @@ export function WorkspaceView({
         activeOrgPreset={settings?.workspacePreset ?? 'auto-topics'}
         onSelectBookmark={(bm) => setOpenedBookmark(bm)}
         onBookmarkIngested={handleBookmarkIngested}
-        onSelectNav={setActiveNav}
+        onSelectNav={(nav) => {
+          setActiveNav(nav);
+          setIsGraphView(false);
+        }}
         onSelectFeedView={setFeedView}
         onSwitchOrgPreset={handleSwitchOrgPreset}
         onSyncNow={handleSyncNow}
+        onToggleGraphView={() => setIsGraphView((g) => !g)}
         onOpenThemeStudio={() => setIsThemeStudioOpen(true)}
+        onOpenObsidianModal={() => setIsObsidianOpen(true)}
+        onOpenSettingsModal={() => setIsSettingsOpen(true)}
+        onReopenOnboarding={onReopenOnboarding}
+      />
+
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        bridge={bridge}
+        snapshot={snapshot}
+        settings={settings}
+        activeIdentityId={activeIdentity.id}
+        onUpdateSettings={(nextSettings) => onUpdateSettings?.(nextSettings)}
+        onRuleSaved={handleRuleSaved}
+        onLibraryUpdated={handleRulesLibraryUpdated}
+        onSyncNow={handleSyncNow}
         onOpenObsidianModal={() => setIsObsidianOpen(true)}
         onReopenOnboarding={onReopenOnboarding}
       />
