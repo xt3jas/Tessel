@@ -72,6 +72,7 @@ export function ThemeStudioModal({
   // Snapshot the committed identity whenever the studio opens.
   useEffect(() => {
     if (!isOpen) return;
+    setTab('visual');
     setBaselinePack(committedIdentity);
     setHistory([committedIdentity]);
     setHistoryIndex(0);
