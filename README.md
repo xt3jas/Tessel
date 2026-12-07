@@ -6,6 +6,17 @@ Tessel turns an unstructured graveyard of X bookmarks into a calm, fast, deeply 
 
 ---
 
+## Download & Install
+
+Prebuilt native installers are published on **[GitHub Releases](https://github.com/xt3jas/Tessel/releases)** for every tagged release (`v*`):
+
+- **macOS (`.dmg`):** Available for Apple Silicon (`aarch64`) and Intel (`x86_64`). Open the `.dmg` and drag **Tessel.app** into **Applications**.
+  > *Unsigned open-source macOS build note:* If macOS Gatekeeper warns on first launch, right-click **Tessel.app** → **Open** (or run `xattr -cr /Applications/Tessel.app`).
+- **Windows (`.exe` / `.msi`):** Run the NSIS setup installer or MSI package.
+- **Linux (`.AppImage` / `.deb`):** Mark the `.AppImage` executable (`chmod +x Tessel_*.AppImage`) or install the `.deb` via `sudo apt install ./Tessel_*.deb`.
+
+---
+
 ## Core Pillars
 
 - **Zero-Friction Pluggable Ingestion**
@@ -50,15 +61,22 @@ tessel/
 
 ---
 
-## Development Prerequisites
+## Development & Building Installers Locally
 
 - **Node.js** `>= 22.0.0` (with npm workspaces)
 - **Rust & Cargo** (via [rustup](https://rustup.rs/)) + platform [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) (Xcode Command Line Tools on macOS)
 
 ```bash
+npm install
 npm run typecheck
 npm test
 npm run build
+
+# Launch native desktop app in dev mode
+npm run tauri:dev
+
+# Build a native installable bundle (.dmg / .app / .exe / .AppImage) locally
+npm run tauri:build
 ```
 
 ---
