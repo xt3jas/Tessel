@@ -81,6 +81,7 @@ export type PaletteActionId =
   | 'view_masonry'
   | 'view_list'
   | 'view_tri_pane'
+  | 'open_obsidian'
   | 'open_onboarding';
 
 export type PaletteItem =
@@ -331,6 +332,14 @@ export function buildPaletteItems({
       actionId: 'view_tri_pane',
       title: 'Switch View: Tri-Pane Reader',
       subtitle: 'Display compact list beside live reading preview pane',
+    },
+    {
+      id: 'action:open_obsidian',
+      group: 'Actions',
+      kind: 'action',
+      actionId: 'open_obsidian',
+      title: 'Obsidian Vault & Exports',
+      subtitle: 'Configure live Markdown vault mirror or export JSON / CSV / Markdown',
     },
     {
       id: 'action:open_onboarding',

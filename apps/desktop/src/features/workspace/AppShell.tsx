@@ -4,6 +4,7 @@ import {
   Archive,
   Clock,
   Columns2,
+  FileCode2,
   Folder,
   Hash,
   Inbox,
@@ -37,6 +38,7 @@ export interface AppShellProps {
   syncStatusMessage?: string | null;
   onSyncNow: () => void;
   onOpenCommandPalette?: () => void;
+  onOpenObsidianModal?: () => void;
   onReopenOnboarding: () => void;
   children: ReactNode;
 }
@@ -217,6 +219,7 @@ interface FeedToolbarControlsProps {
   isSyncing: boolean;
   onSyncNow: () => void;
   onOpenCommandPalette?: () => void;
+  onOpenObsidianModal?: () => void;
   onReopenOnboarding: () => void;
 }
 
@@ -231,6 +234,7 @@ function FeedToolbarControls({
   isSyncing,
   onSyncNow,
   onOpenCommandPalette,
+  onOpenObsidianModal,
   onReopenOnboarding,
 }: FeedToolbarControlsProps) {
   return (
@@ -333,6 +337,22 @@ function FeedToolbarControls({
         </select>
       </div>
 
+      {onOpenObsidianModal ? (
+        <button
+          type="button"
+          onClick={onOpenObsidianModal}
+          title="Obsidian Vault & Exports"
+          aria-label="Obsidian Vault & Exports"
+          className="tessel-pressable tessel-control p-1.5 cursor-pointer"
+          style={{
+            backgroundColor: 'var(--tessel-bg-card)',
+            color: 'var(--tessel-text-secondary)',
+          }}
+        >
+          <FileCode2 className="h-3.5 w-3.5" />
+        </button>
+      ) : null}
+
       <button
         type="button"
         onClick={onReopenOnboarding}
@@ -369,6 +389,7 @@ export function AppShell({
   syncStatusMessage,
   onSyncNow,
   onOpenCommandPalette,
+  onOpenObsidianModal,
   onReopenOnboarding,
   children,
 }: AppShellProps) {
@@ -392,6 +413,7 @@ export function AppShell({
       isSyncing={isSyncing}
       onSyncNow={onSyncNow}
       onOpenCommandPalette={onOpenCommandPalette}
+      onOpenObsidianModal={onOpenObsidianModal}
       onReopenOnboarding={onReopenOnboarding}
     />
   );

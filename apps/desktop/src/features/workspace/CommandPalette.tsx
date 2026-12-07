@@ -35,6 +35,7 @@ export interface CommandPaletteProps {
   onSelectFeedView: (view: FeedViewMode) => void;
   onSwitchOrgPreset: (preset: WorkspacePreset) => Promise<void> | void;
   onSyncNow: () => void;
+  onOpenObsidianModal?: () => void;
   onReopenOnboarding: () => void;
 }
 
@@ -77,6 +78,7 @@ export function CommandPalette({
   onSelectFeedView,
   onSwitchOrgPreset,
   onSyncNow,
+  onOpenObsidianModal,
   onReopenOnboarding,
 }: CommandPaletteProps) {
   const { activeIdentity, allIdentities, selectIdentity } = useIdentity();
@@ -220,6 +222,9 @@ export function CommandPalette({
             case 'view_tri_pane':
               onSelectFeedView('tri-pane');
               break;
+            case 'open_obsidian':
+              onOpenObsidianModal?.();
+              break;
             case 'open_onboarding':
               onReopenOnboarding();
               break;
@@ -233,6 +238,7 @@ export function CommandPalette({
       isIngesting,
       onBookmarkIngested,
       onClose,
+      onOpenObsidianModal,
       onReopenOnboarding,
       onSelectBookmark,
       onSelectFeedView,
