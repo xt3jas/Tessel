@@ -5,6 +5,7 @@ import {
   type AppSettings,
   type Bookmark,
   type Highlight,
+  type IdentityPack,
   type ObsidianConfig,
   type ReadState,
   type WorkspacePreset,
@@ -15,6 +16,7 @@ import { useIdentity } from '../../theme/index.js';
 import { APP_SETTINGS_KEY } from '../onboarding/presets.js';
 import { ReaderDrawer } from '../reader/index.js';
 import { ObsidianSyncPanel, buildObsidianMirrorItems } from '../settings/index.js';
+import { ThemeStudioModal } from '../theme-studio/index.js';
 import { AppShell } from './AppShell.js';
 import { BookmarkFeed } from './BookmarkFeed.js';
 import { CommandPalette } from './CommandPalette.js';
@@ -52,6 +54,7 @@ export function WorkspaceView({
   const [openedBookmark, setOpenedBookmark] = useState<Bookmark | null>(null);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [isObsidianOpen, setIsObsidianOpen] = useState(false);
+  const [isThemeStudioOpen, setIsThemeStudioOpen] = useState(false);
 
   // Sync local snapshot if parent passes a refreshed snapshot
   useEffect(() => {
@@ -348,6 +351,21 @@ export function WorkspaceView({
     [activeIdentity.id, bridge, onUpdateSettings, settings],
   );
 
+  const handleIdentitySaved = useCallback(
+    async (savedPack: IdentityPack) => {
+      const nextSettings = AppSettingsSchema.parse({
+        ...(settings ?? {
+          activeIdentityId: savedPack.id,
+          onboardingCompleted: true,
+        }),
+        activeIdentityId: savedPack.id,
+      });
+      await bridge.setSetting(APP_SETTINGS_KEY, nextSettings);
+      onUpdateSettings?.(nextSettings);
+    },
+    [bridge, onUpdateSettings, settings],
+  );
+
   return (
     <>
       <AppShell
@@ -364,6 +382,7 @@ export function WorkspaceView({
         syncStatusMessage={syncStatusMessage}
         onSyncNow={handleSyncNow}
         onOpenCommandPalette={handleOpenCommandPalette}
+        onOpenThemeStudio={() => setIsThemeStudioOpen(true)}
         onOpenObsidianModal={() => setIsObsidianOpen(true)}
         onReopenOnboarding={onReopenOnboarding}
       >
@@ -390,8 +409,17 @@ export function WorkspaceView({
         onSelectFeedView={setFeedView}
         onSwitchOrgPreset={handleSwitchOrgPreset}
         onSyncNow={handleSyncNow}
+        onOpenThemeStudio={() => setIsThemeStudioOpen(true)}
         onOpenObsidianModal={() => setIsObsidianOpen(true)}
         onReopenOnboarding={onReopenOnboarding}
+      />
+
+      <ThemeStudioModal
+        isOpen={isThemeStudioOpen}
+        onClose={() => setIsThemeStudioOpen(false)}
+        bridge={bridge}
+        aiConfig={settings?.ai}
+        onIdentitySaved={handleIdentitySaved}
       />
 
       <ObsidianSyncPanel

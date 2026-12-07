@@ -16,6 +16,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
 
@@ -38,6 +39,7 @@ export interface AppShellProps {
   syncStatusMessage?: string | null;
   onSyncNow: () => void;
   onOpenCommandPalette?: () => void;
+  onOpenThemeStudio?: () => void;
   onOpenObsidianModal?: () => void;
   onReopenOnboarding: () => void;
   children: ReactNode;
@@ -219,6 +221,7 @@ interface FeedToolbarControlsProps {
   isSyncing: boolean;
   onSyncNow: () => void;
   onOpenCommandPalette?: () => void;
+  onOpenThemeStudio?: () => void;
   onOpenObsidianModal?: () => void;
   onReopenOnboarding: () => void;
 }
@@ -234,6 +237,7 @@ function FeedToolbarControls({
   isSyncing,
   onSyncNow,
   onOpenCommandPalette,
+  onOpenThemeStudio,
   onOpenObsidianModal,
   onReopenOnboarding,
 }: FeedToolbarControlsProps) {
@@ -337,6 +341,22 @@ function FeedToolbarControls({
         </select>
       </div>
 
+      {onOpenThemeStudio ? (
+        <button
+          type="button"
+          onClick={onOpenThemeStudio}
+          title="Theme Studio & AI Designer"
+          aria-label="Open Theme Studio"
+          className="tessel-pressable tessel-control p-1.5 cursor-pointer"
+          style={{
+            backgroundColor: 'var(--tessel-bg-card)',
+            color: 'var(--tessel-accent)',
+          }}
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+        </button>
+      ) : null}
+
       {onOpenObsidianModal ? (
         <button
           type="button"
@@ -389,6 +409,7 @@ export function AppShell({
   syncStatusMessage,
   onSyncNow,
   onOpenCommandPalette,
+  onOpenThemeStudio,
   onOpenObsidianModal,
   onReopenOnboarding,
   children,
@@ -413,6 +434,7 @@ export function AppShell({
       isSyncing={isSyncing}
       onSyncNow={onSyncNow}
       onOpenCommandPalette={onOpenCommandPalette}
+      onOpenThemeStudio={onOpenThemeStudio}
       onOpenObsidianModal={onOpenObsidianModal}
       onReopenOnboarding={onReopenOnboarding}
     />

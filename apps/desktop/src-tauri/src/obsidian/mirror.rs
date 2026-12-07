@@ -390,6 +390,34 @@ pub fn write_text_export_file(target_path: &str, content: &str) -> Result<String
     Ok(trimmed.to_string())
 }
 
+pub const MAX_TEXT_IMPORT_BYTES: u64 = 512 * 1024;
+
+/// Reads a UTF-8 text file (such as a `.tessel-theme.json` pack) with strict bounds.
+pub fn read_text_import_file(target_path: &str) -> Result<String, String> {
+    let trimmed = target_path.trim();
+    if trimmed.is_empty() {
+        return Err("Import file path must not be empty".to_string());
+    }
+    if trimmed.contains('\0') {
+        return Err("Import file path contains NUL byte".to_string());
+    }
+
+    let path = Path::new(trimmed);
+    let metadata = fs::metadata(path)
+        .map_err(|err| format!("Unable to inspect file {}: {err}", path.display()))?;
+    if !metadata.is_file() {
+        return Err(format!("Import path is not a regular file: {trimmed}"));
+    }
+    if metadata.len() > MAX_TEXT_IMPORT_BYTES {
+        return Err(format!(
+            "Import file exceeds maximum size of {} bytes",
+            MAX_TEXT_IMPORT_BYTES
+        ));
+    }
+
+    fs::read_to_string(path).map_err(|err| format!("Failed to read UTF-8 file {trimmed}: {err}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -575,5 +603,24 @@ mod tests {
             .unwrap();
         assert_eq!(saved, export_target.to_string_lossy());
         assert_eq!(fs::read_to_string(&export_target).unwrap(), "{\"ok\":true}");
+    }
+
+    #[test]
+    fn read_text_import_file_validates_existence_and_size_limit() {
+        let vault = TempDirGuard::new("import-text");
+        let valid_path = vault.0.join("custom.tessel-theme.json");
+        fs::write(&valid_path, "{\"id\":\"custom\"}").unwrap();
+
+        let content = read_text_import_file(valid_path.to_string_lossy().as_ref()).unwrap();
+        assert_eq!(content, "{\"id\":\"custom\"}");
+
+        let missing = read_text_import_file(vault.0.join("missing.json").to_string_lossy().as_ref());
+        assert!(missing.is_err());
+
+        let oversized_path = vault.0.join("oversized.json");
+        let big = "a".repeat((MAX_TEXT_IMPORT_BYTES as usize) + 1);
+        fs::write(&oversized_path, big).unwrap();
+        let err = read_text_import_file(oversized_path.to_string_lossy().as_ref()).unwrap_err();
+        assert!(err.contains("maximum size"));
     }
 }

@@ -103,6 +103,11 @@ export interface ObsidianVaultStatus {
   markdownFileCount: number;
 }
 
+export interface TextFileSelection {
+  fileName: string;
+  content: string;
+}
+
 export type TesselEventName =
   | 'tessel://tray-sync-requested'
   | 'tessel://x-login-complete'
@@ -191,6 +196,7 @@ export interface TesselBridge {
     filters?: FileFilterOption[],
     title?: string,
   ): Promise<string | null>;
+  openTextFile(title?: string, filters?: FileFilterOption[]): Promise<TextFileSelection | null>;
 
   // Native dialogs & events
   pickDirectory(title?: string): Promise<string | null>;

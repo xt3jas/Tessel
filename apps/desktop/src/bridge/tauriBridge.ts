@@ -14,6 +14,7 @@ import type {
   SecretsStatus,
   SyncSummary,
   TesselBridge,
+  TextFileSelection,
 } from './types.js';
 import type { ArticleCache, Bookmark, IdentityPack, SearchResult } from '@tessel/core';
 
@@ -104,6 +105,19 @@ export function createTauriNativeBridge(): TesselBridge {
       });
       if (!targetPath) return null;
       return invoke<string>('export_write_text_file', { targetPath, content });
+    },
+    openTextFile: async (title = 'Select File', filters): Promise<TextFileSelection | null> => {
+      const targetPath = await openNativeDialog({
+        title,
+        directory: false,
+        multiple: false,
+        filters,
+      });
+      if (typeof targetPath !== 'string' || !targetPath) return null;
+      const content = await invoke<string>('export_read_text_file', { targetPath });
+      const parts = targetPath.split(/[/\\]/);
+      const fileName = parts[parts.length - 1] ?? targetPath;
+      return { fileName, content };
     },
 
     pickDirectory: async (title = 'Select Folder') => {
