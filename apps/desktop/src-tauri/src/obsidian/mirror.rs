@@ -98,20 +98,25 @@ pub fn sanitize_relative_vault_path(raw: &str) -> Result<PathBuf, String> {
     Ok(clean)
 }
 
-/// Extracts everything after `<!-- tessel:user-notes -->` verbatim (stripping only the
-/// single immediate newline right after the marker), matching `@tessel/core`.
+fn find_user_notes_marker_span(content: &str) -> Option<(usize, usize)> {
+    let mut offset = 0usize;
+    let mut last_span = None;
+    for line in content.split_inclusive('\n') {
+        let line_len = line.len();
+        let stripped = line.trim_end_matches(&['\r', '\n'][..]).trim();
+        if stripped == USER_NOTES_MARKER {
+            last_span = Some((offset, offset + line_len));
+        }
+        offset += line_len;
+    }
+    last_span
+}
+
+/// Extracts everything after the standalone trailing `<!-- tessel:user-notes -->` marker
+/// line verbatim, ignoring any mid-line mentions inside tweet or highlight prose.
 pub fn extract_preserved_user_notes(existing_content: &str) -> Option<String> {
-    let marker_idx = existing_content.find(USER_NOTES_MARKER)?;
-    let after_marker = &existing_content[marker_idx + USER_NOTES_MARKER.len()..];
-
-    let remainder = if let Some(stripped) = after_marker.strip_prefix("\r\n") {
-        stripped
-    } else if let Some(stripped) = after_marker.strip_prefix('\n') {
-        stripped
-    } else {
-        after_marker
-    };
-
+    let (_line_start, content_start) = find_user_notes_marker_span(existing_content)?;
+    let remainder = &existing_content[content_start..];
     if remainder.is_empty() {
         None
     } else {
@@ -132,8 +137,8 @@ pub fn merge_preserved_user_notes(rendered: &str, existing_content: Option<&str>
         format!("{notes}\n")
     };
 
-    if let Some(marker_idx) = rendered.find(USER_NOTES_MARKER) {
-        let prefix = &rendered[..marker_idx];
+    if let Some((marker_start, _content_start)) = find_user_notes_marker_span(rendered) {
+        let prefix = &rendered[..marker_start];
         format!("{prefix}{USER_NOTES_MARKER}\n{normalized_notes}")
     } else {
         let trimmed = rendered.trim_end_matches(&['\r', '\n'][..]);
@@ -383,4 +388,192 @@ pub fn write_text_export_file(target_path: &str, content: &str) -> Result<String
     let path = Path::new(trimmed);
     write_file_atomic(path, content)?;
     Ok(trimmed.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct TempDirGuard(PathBuf);
+
+    impl TempDirGuard {
+        fn new(label: &str) -> Self {
+            let seq = ATOMIC_TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+            let dir = std::env::temp_dir().join(format!(
+                "tessel-obsidian-test-{label}-{}-{seq}",
+                std::process::id()
+            ));
+            fs::create_dir_all(&dir).expect("create temp test vault");
+            Self(dir)
+        }
+    }
+
+    impl Drop for TempDirGuard {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn sanitize_relative_vault_path_blocks_traversal_absolute_and_non_markdown() {
+        assert_eq!(
+            sanitize_relative_vault_path("AI Agents/2026-12-karpathy.md").unwrap(),
+            PathBuf::from("AI Agents").join("2026-12-karpathy.md")
+        );
+        assert_eq!(
+            sanitize_relative_vault_path("2026-12\\note.md").unwrap(),
+            PathBuf::from("2026-12").join("note.md")
+        );
+
+        for invalid in [
+            "",
+            "../secret.md",
+            "AI/../../etc/passwd.md",
+            "/etc/passwd.md",
+            "~/notes.md",
+            "C:\\vault\\note.md",
+            "note.txt",
+            "folder/no-extension",
+            "folder//double.md",
+            "bad\0name.md",
+        ] {
+            assert!(
+                sanitize_relative_vault_path(invalid).is_err(),
+                "expected error for invalid vault path: {invalid:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn mirror_markdown_files_writes_atomically_skips_unchanged_and_preserves_user_notes() {
+        let vault = TempDirGuard::new("mirror");
+        fs::create_dir_all(vault.0.join(".obsidian")).unwrap();
+        let vault_str = vault.0.to_string_lossy().to_string();
+
+        let rel = "AI Agents/2026-12-karpathy-001.md";
+        let initial_content = format!(
+            "---\nid: bm-1\nsummary: \"Initial summary\"\n---\n\n# Initial Heading\n\nBody copy.\n\n{USER_NOTES_MARKER}\n"
+        );
+
+        let first = mirror_markdown_files_to_vault(
+            &vault_str,
+            &[ObsidianMirrorItem {
+                relative_path: rel.to_string(),
+                content: initial_content.clone(),
+            }],
+        )
+        .unwrap();
+
+        assert_eq!(first.written_count, 1);
+        assert_eq!(first.skipped_unchanged_count, 0);
+        assert_eq!(first.failed_count, 0);
+
+        let target_file = vault.0.join("AI Agents").join("2026-12-karpathy-001.md");
+        assert_eq!(fs::read_to_string(&target_file).unwrap(), initial_content);
+
+        // User edits below <!-- tessel:user-notes --> in Obsidian.
+        let user_notes = "\nMy personal Obsidian notes\n\n- Connected to [[Memory Systems]] #deep-work\n";
+        fs::write(&target_file, format!("{initial_content}{user_notes}")).unwrap();
+
+        // Tessel updates bookmark metadata/summary above the marker and mirrors again.
+        let updated_render = format!(
+            "---\nid: bm-1\nsummary: \"Refreshed AI summary\"\n---\n\n# Refreshed Heading\n\nUpdated body copy.\n\n{USER_NOTES_MARKER}\n"
+        );
+        let second = mirror_markdown_files_to_vault(
+            &vault_str,
+            &[
+                ObsidianMirrorItem {
+                    relative_path: rel.to_string(),
+                    content: updated_render.clone(),
+                },
+                ObsidianMirrorItem {
+                    relative_path: "../escape.md".to_string(),
+                    content: "# Should fail".to_string(),
+                },
+            ],
+        )
+        .unwrap();
+
+        assert_eq!(second.written_count, 1);
+        assert_eq!(second.skipped_unchanged_count, 0);
+        assert_eq!(second.failed_count, 1);
+
+        let after_second = fs::read_to_string(&target_file).unwrap();
+        assert!(after_second.contains("# Refreshed Heading"));
+        assert!(after_second.contains("- Connected to [[Memory Systems]] #deep-work"));
+
+        // Ensure inline prose/highlight mentions of <!-- tessel:user-notes --> are ignored.
+        let inline_mention_rel = "AI Agents/inline-mention.md";
+        let inline_render = format!(
+            "# Inline Mention\n\nPreserve {USER_NOTES_MARKER} blocks on mirror updates.\n\n{USER_NOTES_MARKER}\n"
+        );
+        let inline_first = mirror_markdown_files_to_vault(
+            &vault_str,
+            &[ObsidianMirrorItem {
+                relative_path: inline_mention_rel.to_string(),
+                content: inline_render.clone(),
+            }],
+        )
+        .unwrap();
+        assert_eq!(inline_first.written_count, 1);
+
+        let inline_repeat = mirror_markdown_files_to_vault(
+            &vault_str,
+            &[ObsidianMirrorItem {
+                relative_path: inline_mention_rel.to_string(),
+                content: inline_render,
+            }],
+        )
+        .unwrap();
+        assert_eq!(inline_repeat.written_count, 0);
+        assert_eq!(inline_repeat.skipped_unchanged_count, 1);
+
+        // Re-mirroring identical content skips writing unchanged files.
+        let third = mirror_markdown_files_to_vault(
+            &vault_str,
+            &[ObsidianMirrorItem {
+                relative_path: rel.to_string(),
+                content: updated_render,
+            }],
+        )
+        .unwrap();
+
+        assert_eq!(third.written_count, 0);
+        assert_eq!(third.skipped_unchanged_count, 1);
+        assert_eq!(third.failed_count, 0);
+
+        // Confirm no leftover temporary files exist next to the note.
+        let leftover_tmps: Vec<_> = fs::read_dir(vault.0.join("AI Agents"))
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().contains(".tessel-tmp-"))
+            .collect();
+        assert!(leftover_tmps.is_empty());
+    }
+
+    #[test]
+    fn inspect_obsidian_vault_and_write_text_export_file() {
+        let vault = TempDirGuard::new("inspect");
+        fs::create_dir_all(vault.0.join(".obsidian")).unwrap();
+        fs::write(vault.0.join("existing.md"), "# Existing\n").unwrap();
+
+        let status = inspect_obsidian_vault(vault.0.to_string_lossy().as_ref());
+        assert!(status.exists);
+        assert!(status.is_directory);
+        assert!(status.writable);
+        assert!(status.has_obsidian_config);
+        assert_eq!(status.markdown_file_count, 1);
+
+        let missing = inspect_obsidian_vault("/nonexistent/tessel/vault/path/for/tests");
+        assert!(!missing.exists);
+        assert!(!missing.is_directory);
+        assert!(!missing.writable);
+        assert_eq!(missing.markdown_file_count, 0);
+
+        let export_target = vault.0.join("exports").join("bookmarks.json");
+        let saved = write_text_export_file(export_target.to_string_lossy().as_ref(), "{\"ok\":true}")
+            .unwrap();
+        assert_eq!(saved, export_target.to_string_lossy());
+        assert_eq!(fs::read_to_string(&export_target).unwrap(), "{\"ok\":true}");
+    }
 }
