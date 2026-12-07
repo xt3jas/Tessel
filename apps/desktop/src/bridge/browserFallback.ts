@@ -1,20 +1,25 @@
-import type {
-  ArticleCache,
-  Bookmark,
-  Collection,
-  Highlight,
-  IdentityPack,
-  SearchQuery,
-  SearchResult,
-  SmartRule,
-  Tag,
-  Topic,
+import {
+  extractPreservedUserNotes,
+  USER_NOTES_MARKER,
+  type ArticleCache,
+  type Bookmark,
+  type Collection,
+  type Highlight,
+  type IdentityPack,
+  type SearchQuery,
+  type SearchResult,
+  type SmartRule,
+  type Tag,
+  type Topic,
 } from '@tessel/core';
 import type {
   AppInfo,
   JsonImportReport,
   KeychainAiProvider,
   LibrarySnapshot,
+  ObsidianMirrorItem,
+  ObsidianMirrorReport,
+  ObsidianVaultStatus,
   PkceChallenge,
   SchedulerConfig,
   SchedulerStatus,
@@ -42,6 +47,7 @@ interface PersistedBrowserStore {
   smartRules: SmartRule[];
   identityPacks: IdentityPack[];
   articleCache: Record<string, ArticleCache>;
+  mirroredFiles: Record<string, Record<string, string>>;
   embeddings: Record<string, number[]>;
   settings: Record<string, unknown>;
   scheduler: SchedulerStatus;
@@ -58,6 +64,7 @@ function createEmptyStore(): PersistedBrowserStore {
     smartRules: [],
     identityPacks: [],
     articleCache: {},
+    mirroredFiles: {},
     embeddings: {},
     settings: {},
     scheduler: {
@@ -107,6 +114,7 @@ function loadPersistedStore(persist: boolean): PersistedBrowserStore {
         : base.identityPacks,
       embeddings: parsed.embeddings ?? base.embeddings,
       articleCache: parsed.articleCache ?? base.articleCache,
+      mirroredFiles: parsed.mirroredFiles ?? base.mirroredFiles,
       settings: parsed.settings ?? base.settings,
       scheduler: parsed.scheduler ? { ...base.scheduler, ...parsed.scheduler } : base.scheduler,
     };
@@ -805,6 +813,113 @@ export function createBrowserFallbackBridge(options?: { persist?: boolean }): Te
       store.articleCache[bookmarkId] = record;
       savePersistedStore(store, persist);
       return record;
+    },
+
+    async inspectObsidianVault(vaultPath: string): Promise<ObsidianVaultStatus> {
+      const trimmed = vaultPath.trim();
+      if (!trimmed) {
+        return {
+          vaultPath: '',
+          exists: false,
+          isDirectory: false,
+          writable: false,
+          hasObsidianConfig: false,
+          markdownFileCount: 0,
+        };
+      }
+      const files = store.mirroredFiles[trimmed] ?? {};
+      return {
+        vaultPath: trimmed,
+        exists: true,
+        isDirectory: true,
+        writable: true,
+        hasObsidianConfig: true,
+        markdownFileCount: Object.keys(files).length,
+      };
+    },
+
+    async mirrorObsidianFiles(
+      vaultPath: string,
+      items: ObsidianMirrorItem[],
+    ): Promise<ObsidianMirrorReport> {
+      const trimmedVault = vaultPath.trim();
+      if (!trimmedVault) {
+        throw new Error('Obsidian vault path must not be empty');
+      }
+
+      const existingVault = (store.mirroredFiles[trimmedVault] ??= {});
+      const report: ObsidianMirrorReport = {
+        vaultPath: trimmedVault,
+        writtenCount: 0,
+        skippedUnchangedCount: 0,
+        failedCount: 0,
+        errors: [],
+      };
+
+      for (const item of items) {
+        const normalizedRel = item.relativePath.replace(/\\/g, '/');
+        if (
+          !normalizedRel ||
+          normalizedRel.includes('\0') ||
+          normalizedRel.startsWith('/') ||
+          normalizedRel.split('/').some((seg) => !seg || seg === '.' || seg === '..') ||
+          !normalizedRel.toLowerCase().endsWith('.md')
+        ) {
+          report.failedCount += 1;
+          report.errors.push(`Invalid vault relative path: ${item.relativePath}`);
+          continue;
+        }
+
+        const existingContent = existingVault[normalizedRel];
+        const preservedNotes =
+          existingContent !== undefined ? extractPreservedUserNotes(existingContent) : null;
+
+        let finalContent = item.content;
+        if (preservedNotes !== null) {
+          const normalizedNotes = preservedNotes.endsWith('\n')
+            ? preservedNotes
+            : `${preservedNotes}\n`;
+          const markerIdx = item.content.indexOf(USER_NOTES_MARKER);
+          if (markerIdx !== -1) {
+            finalContent = `${item.content.slice(0, markerIdx)}${USER_NOTES_MARKER}\n${normalizedNotes}`;
+          } else {
+            finalContent = `${item.content.trimEnd()}\n\n${USER_NOTES_MARKER}\n${normalizedNotes}`;
+          }
+        }
+
+        if (existingContent === finalContent) {
+          report.skippedUnchangedCount += 1;
+          continue;
+        }
+
+        existingVault[normalizedRel] = finalContent;
+        report.writtenCount += 1;
+      }
+
+      savePersistedStore(store, persist);
+      return report;
+    },
+
+    async saveTextFile(defaultFileName: string, content: string): Promise<string | null> {
+      if (
+        typeof document !== 'undefined' &&
+        typeof Blob !== 'undefined' &&
+        typeof URL.createObjectURL === 'function'
+      ) {
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = defaultFileName;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        if (typeof URL.revokeObjectURL === 'function') {
+          URL.revokeObjectURL(objectUrl);
+        }
+      }
+      return defaultFileName;
     },
 
     async pickDirectory(): Promise<string | null> {

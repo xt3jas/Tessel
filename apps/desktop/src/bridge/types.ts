@@ -81,6 +81,28 @@ export interface FileFilterOption {
   extensions: string[];
 }
 
+export interface ObsidianMirrorItem {
+  relativePath: string;
+  content: string;
+}
+
+export interface ObsidianMirrorReport {
+  vaultPath: string;
+  writtenCount: number;
+  skippedUnchangedCount: number;
+  failedCount: number;
+  errors: string[];
+}
+
+export interface ObsidianVaultStatus {
+  vaultPath: string;
+  exists: boolean;
+  isDirectory: boolean;
+  writable: boolean;
+  hasObsidianConfig: boolean;
+  markdownFileCount: number;
+}
+
 export type TesselEventName =
   | 'tessel://tray-sync-requested'
   | 'tessel://x-login-complete'
@@ -156,6 +178,19 @@ export interface TesselBridge {
     url: string,
     forceRefresh?: boolean,
   ): Promise<ArticleCache>;
+
+  // Obsidian vault mirror & exports
+  inspectObsidianVault(vaultPath: string): Promise<ObsidianVaultStatus>;
+  mirrorObsidianFiles(
+    vaultPath: string,
+    items: ObsidianMirrorItem[],
+  ): Promise<ObsidianMirrorReport>;
+  saveTextFile(
+    defaultFileName: string,
+    content: string,
+    filters?: FileFilterOption[],
+    title?: string,
+  ): Promise<string | null>;
 
   // Native dialogs & events
   pickDirectory(title?: string): Promise<string | null>;

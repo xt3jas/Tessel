@@ -1,12 +1,14 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen as tauriListen } from '@tauri-apps/api/event';
-import { open as openNativeDialog } from '@tauri-apps/plugin-dialog';
+import { open as openNativeDialog, save as saveNativeDialog } from '@tauri-apps/plugin-dialog';
 
 import { createBrowserFallbackBridge } from './browserFallback.js';
 import type {
   AppInfo,
   JsonImportReport,
   LibrarySnapshot,
+  ObsidianMirrorReport,
+  ObsidianVaultStatus,
   PkceChallenge,
   SchedulerStatus,
   SecretsStatus,
@@ -89,6 +91,20 @@ export function createTauriNativeBridge(): TesselBridge {
       invoke<ArticleCache | null>('reader_get_cached_article', { bookmarkId }),
     unfurlArticle: (bookmarkId, url, forceRefresh = false) =>
       invoke<ArticleCache>('reader_unfurl_article', { bookmarkId, url, forceRefresh }),
+
+    inspectObsidianVault: (vaultPath) =>
+      invoke<ObsidianVaultStatus>('obsidian_inspect_vault', { vaultPath }),
+    mirrorObsidianFiles: (vaultPath, items) =>
+      invoke<ObsidianMirrorReport>('obsidian_mirror_files', { vaultPath, items }),
+    saveTextFile: async (defaultFileName, content, filters, title = 'Save Export') => {
+      const targetPath = await saveNativeDialog({
+        title,
+        defaultPath: defaultFileName,
+        filters,
+      });
+      if (!targetPath) return null;
+      return invoke<string>('export_write_text_file', { targetPath, content });
+    },
 
     pickDirectory: async (title = 'Select Folder') => {
       const selected = await openNativeDialog({
