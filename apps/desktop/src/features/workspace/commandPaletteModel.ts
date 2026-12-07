@@ -81,6 +81,7 @@ export type PaletteActionId =
   | 'view_masonry'
   | 'view_list'
   | 'view_tri_pane'
+  | 'open_theme_studio'
   | 'open_obsidian'
   | 'open_onboarding';
 
@@ -332,6 +333,14 @@ export function buildPaletteItems({
       actionId: 'view_tri_pane',
       title: 'Switch View: Tri-Pane Reader',
       subtitle: 'Display compact list beside live reading preview pane',
+    },
+    {
+      id: 'action:open_theme_studio',
+      group: 'Actions',
+      kind: 'action',
+      actionId: 'open_theme_studio',
+      title: 'Open Theme Studio & AI Designer',
+      subtitle: 'Customize 5D UI identity, edit JSON/CSS, or prompt AI Theme Designer',
     },
     {
       id: 'action:open_obsidian',
