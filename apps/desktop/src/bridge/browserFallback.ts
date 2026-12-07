@@ -1,5 +1,6 @@
 import {
   extractPreservedUserNotes,
+  findUserNotesMarkerOffset,
   USER_NOTES_MARKER,
   type ArticleCache,
   type Bookmark,
@@ -879,9 +880,9 @@ export function createBrowserFallbackBridge(options?: { persist?: boolean }): Te
           const normalizedNotes = preservedNotes.endsWith('\n')
             ? preservedNotes
             : `${preservedNotes}\n`;
-          const markerIdx = item.content.indexOf(USER_NOTES_MARKER);
-          if (markerIdx !== -1) {
-            finalContent = `${item.content.slice(0, markerIdx)}${USER_NOTES_MARKER}\n${normalizedNotes}`;
+          const markerSpan = findUserNotesMarkerOffset(item.content);
+          if (markerSpan) {
+            finalContent = `${item.content.slice(0, markerSpan.markerStart)}${USER_NOTES_MARKER}\n${normalizedNotes}`;
           } else {
             finalContent = `${item.content.trimEnd()}\n\n${USER_NOTES_MARKER}\n${normalizedNotes}`;
           }
