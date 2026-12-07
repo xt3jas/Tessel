@@ -35,8 +35,10 @@ export interface CommandPaletteProps {
   onSelectFeedView: (view: FeedViewMode) => void;
   onSwitchOrgPreset: (preset: WorkspacePreset) => Promise<void> | void;
   onSyncNow: () => void;
+  onToggleGraphView?: () => void;
   onOpenThemeStudio?: () => void;
   onOpenObsidianModal?: () => void;
+  onOpenSettingsModal?: () => void;
   onReopenOnboarding: () => void;
 }
 
@@ -79,8 +81,10 @@ export function CommandPalette({
   onSelectFeedView,
   onSwitchOrgPreset,
   onSyncNow,
+  onToggleGraphView,
   onOpenThemeStudio,
   onOpenObsidianModal,
+  onOpenSettingsModal,
   onReopenOnboarding,
 }: CommandPaletteProps) {
   const { activeIdentity, allIdentities, selectIdentity } = useIdentity();
@@ -224,11 +228,17 @@ export function CommandPalette({
             case 'view_tri_pane':
               onSelectFeedView('tri-pane');
               break;
+            case 'toggle_graph':
+              onToggleGraphView?.();
+              break;
             case 'open_theme_studio':
               onOpenThemeStudio?.();
               break;
             case 'open_obsidian':
               onOpenObsidianModal?.();
+              break;
+            case 'open_settings':
+              onOpenSettingsModal?.();
               break;
             case 'open_onboarding':
               onReopenOnboarding();
@@ -244,6 +254,7 @@ export function CommandPalette({
       onBookmarkIngested,
       onClose,
       onOpenObsidianModal,
+      onOpenSettingsModal,
       onOpenThemeStudio,
       onReopenOnboarding,
       onSelectBookmark,
@@ -251,6 +262,7 @@ export function CommandPalette({
       onSelectNav,
       onSwitchOrgPreset,
       onSyncNow,
+      onToggleGraphView,
       selectIdentity,
     ],
   );
