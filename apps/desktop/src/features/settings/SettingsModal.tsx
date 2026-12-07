@@ -89,11 +89,14 @@ export function SettingsModal({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    setAiDraft(settings?.ai ?? AIProviderConfigSchema.parse({}));
+  }, [settings?.ai]);
+
+  useEffect(() => {
     if (!isOpen) return;
     setTab(initialTab);
     setStatusMessage(null);
     setErrorMessage(null);
-    setAiDraft(settings?.ai ?? AIProviderConfigSchema.parse({}));
 
     let active = true;
     void Promise.all([bridge.getSyncSchedulerStatus(), bridge.getSecretsStatus()])
@@ -113,7 +116,7 @@ export function SettingsModal({
     return () => {
       active = false;
     };
-  }, [bridge, initialTab, isOpen, settings?.ai]);
+  }, [bridge, initialTab, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;

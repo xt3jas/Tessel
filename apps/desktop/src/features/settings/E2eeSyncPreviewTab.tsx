@@ -64,7 +64,11 @@ export function E2eeSyncPreviewTab({ snapshot }: E2eeSyncPreviewTabProps) {
       };
 
       const plaintextJson = JSON.stringify(payload);
-      const canCompress = typeof CompressionStream === 'function';
+      const canCompress =
+        typeof CompressionStream === 'function' &&
+        typeof DecompressionStream === 'function' &&
+        typeof Blob !== 'undefined' &&
+        typeof new Blob([]).stream === 'function';
       const envelope = await encryptSyncPayload(payload, trimmed, {
         iterations: MIN_PBKDF2_ITERATIONS,
         compress: canCompress,
