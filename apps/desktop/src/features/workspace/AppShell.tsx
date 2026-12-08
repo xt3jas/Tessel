@@ -236,7 +236,7 @@ function SidebarUtilityFooter({
 }: UtilityControlsProps) {
   return (
     <div
-      className="mt-auto pt-3 border-t space-y-2 tessel-no-drag"
+      className="shrink-0 pt-2.5 border-t space-y-1.5 tessel-no-drag"
       style={{ borderColor: 'var(--tessel-border-color)' }}
     >
       <label className="sr-only" htmlFor="workspace-identity-select">
@@ -690,23 +690,23 @@ export function AppShell({
         className="tessel-canvas min-h-screen md:h-screen md:overflow-hidden flex flex-col md:flex-row p-2.5 gap-2.5"
         style={{ backgroundColor: 'var(--tessel-bg-sidebar)' }}
       >
-        <aside className="md:w-60 shrink-0 flex flex-col justify-between p-2 gap-4 overflow-y-auto tessel-scroll-contain">
-          <div className="space-y-5">
-            <div className="tessel-drag-region flex items-center gap-2.5 px-2 pt-1">
-              <span
-                className="inline-flex h-7 w-7 items-center justify-center tessel-control text-white"
-                style={{ backgroundColor: 'var(--tessel-accent)' }}
-              >
-                <Layers className="h-3.5 w-3.5" />
+        <aside className="md:w-60 shrink-0 min-h-0 flex flex-col p-2 gap-3 overflow-hidden">
+          <div className="tessel-drag-region flex items-center gap-2.5 px-2 pt-1 shrink-0">
+            <span
+              className="inline-flex h-7 w-7 items-center justify-center tessel-control text-white"
+              style={{ backgroundColor: 'var(--tessel-accent)' }}
+            >
+              <Layers className="h-3.5 w-3.5" />
+            </span>
+            <div className="flex items-baseline gap-2">
+              <p className="tessel-heading text-sm leading-tight">Tessel</p>
+              <span className="tessel-mono tessel-num text-[10px]" style={{ color: 'var(--tessel-text-muted)' }}>
+                {counts.all}
               </span>
-              <div className="flex items-baseline gap-2">
-                <p className="tessel-heading text-sm leading-tight">Tessel</p>
-                <span className="tessel-mono tessel-num text-[10px]" style={{ color: 'var(--tessel-text-muted)' }}>
-                  {counts.all}
-                </span>
-              </div>
             </div>
+          </div>
 
+          <div className="min-h-0 flex-1 overflow-y-auto tessel-scroll-contain space-y-4 pr-0.5">
             <PrimaryNavSection counts={counts} activeNav={activeNav} onSelectNav={onSelectNav} />
             <TopicsAndCollections
               topics={topics}
@@ -765,9 +765,9 @@ export function AppShell({
       <aside
         className={`${
           isPrecision ? 'md:w-56' : 'md:w-64'
-        } shrink-0 tessel-sidebar border-b md:border-b-0 md:border-r p-3 flex flex-col gap-4 overflow-y-auto tessel-scroll-contain`}
+        } shrink-0 min-h-0 tessel-sidebar border-b md:border-b-0 md:border-r p-3 flex flex-col gap-3 overflow-hidden`}
       >
-        <div className="tessel-drag-region flex items-center justify-between px-2 pt-1">
+        <div className="tessel-drag-region flex items-center justify-between px-2 pt-1 shrink-0">
           <div className="flex items-center gap-2 tessel-no-drag">
             <span
               className="inline-flex h-7 w-7 items-center justify-center tessel-control"
@@ -789,7 +789,7 @@ export function AppShell({
           <button
             type="button"
             onClick={onOpenCommandPalette}
-            className="tessel-pressable tessel-control w-full px-2.5 py-1.5 text-xs flex items-center justify-between cursor-pointer"
+            className="tessel-pressable tessel-control w-full px-2.5 py-1.5 text-xs flex items-center justify-between cursor-pointer shrink-0"
             style={{
               backgroundColor: 'var(--tessel-bg-card)',
               color: 'var(--tessel-text-muted)',
@@ -803,20 +803,22 @@ export function AppShell({
           </button>
         ) : null}
 
-        <PrimaryNavSection
-          counts={counts}
-          activeNav={activeNav}
-          onSelectNav={onSelectNav}
-          compact={isPrecision}
-        />
+        <div className="min-h-0 flex-1 overflow-y-auto tessel-scroll-contain space-y-4 pr-0.5">
+          <PrimaryNavSection
+            counts={counts}
+            activeNav={activeNav}
+            onSelectNav={onSelectNav}
+            compact={isPrecision}
+          />
 
-        <TopicsAndCollections
-          topics={topics}
-          collections={collections}
-          counts={counts}
-          activeNav={activeNav}
-          onSelectNav={onSelectNav}
-        />
+          <TopicsAndCollections
+            topics={topics}
+            collections={collections}
+            counts={counts}
+            activeNav={activeNav}
+            onSelectNav={onSelectNav}
+          />
+        </div>
 
         <SidebarUtilityFooter {...utilityProps} />
       </aside>
