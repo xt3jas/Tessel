@@ -254,7 +254,7 @@ export function VisualControlsTab({ pack, onChange }: VisualControlsTabProps) {
       {/* Dimension 1: Surfaces */}
       <section className="flex flex-col gap-3">
         <h3 className="tessel-heading text-xs uppercase tracking-wider" style={{ color: 'var(--tessel-text-muted)' }}>
-          1. Surfaces &amp; Color
+          Surfaces &amp; Color
         </h3>
         <div className="grid grid-cols-2 gap-2.5">
           <ColorField
@@ -345,7 +345,7 @@ export function VisualControlsTab({ pack, onChange }: VisualControlsTabProps) {
       {/* Dimension 2: Typography */}
       <section className="flex flex-col gap-3">
         <h3 className="tessel-heading text-xs uppercase tracking-wider" style={{ color: 'var(--tessel-text-muted)' }}>
-          2. Typography
+          Typography
         </h3>
         <div className="grid grid-cols-2 gap-3">
           <SelectControl
@@ -411,7 +411,7 @@ export function VisualControlsTab({ pack, onChange }: VisualControlsTabProps) {
       {/* Dimension 3: Geometry */}
       <section className="flex flex-col gap-3">
         <h3 className="tessel-heading text-xs uppercase tracking-wider" style={{ color: 'var(--tessel-text-muted)' }}>
-          3. Geometry &amp; Spacing
+          Geometry &amp; Spacing
         </h3>
         <div className="grid grid-cols-2 gap-3">
           <SelectControl
@@ -476,7 +476,7 @@ export function VisualControlsTab({ pack, onChange }: VisualControlsTabProps) {
       {/* Dimension 4: Layout Chrome & Anatomy */}
       <section className="flex flex-col gap-3">
         <h3 className="tessel-heading text-xs uppercase tracking-wider" style={{ color: 'var(--tessel-text-muted)' }}>
-          4. Architecture &amp; Layout
+          Layout &amp; Chrome
         </h3>
         <div className="grid grid-cols-2 gap-3">
           <SelectControl
@@ -540,7 +540,7 @@ export function VisualControlsTab({ pack, onChange }: VisualControlsTabProps) {
       {/* Dimension 5: Motion Physics */}
       <section className="flex flex-col gap-3">
         <h3 className="tessel-heading text-xs uppercase tracking-wider" style={{ color: 'var(--tessel-text-muted)' }}>
-          5. Motion &amp; Tactile Feedback
+          Motion
         </h3>
         <div className="grid grid-cols-2 gap-3">
           <SelectControl

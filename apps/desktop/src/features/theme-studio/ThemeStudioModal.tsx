@@ -274,21 +274,17 @@ export function ThemeStudioModal({
           <div>
             <div className="flex items-center gap-2">
               <SlidersHorizontal className="h-4 w-4" style={{ color: 'var(--tessel-accent)' }} />
-              <h2 className="tessel-heading text-sm sm:text-base">Theme Studio &amp; AI Designer</h2>
+              <h2 className="tessel-heading text-sm sm:text-base">Theme Studio</h2>
             </div>
             <p className="tessel-mono text-[11px] mt-0.5" style={{ color: 'var(--tessel-text-muted)' }}>
-              Previewing live: {draftPack.name} ({draftPack.layout.chromeStyle})
+              {draftPack.name}
             </p>
           </div>
           <button
             type="button"
             onClick={handleDiscardAndClose}
             aria-label="Close Theme Studio"
-            className="tessel-pressable tessel-control p-1.5 cursor-pointer"
-            style={{
-              backgroundColor: 'var(--tessel-bg-card)',
-              color: 'var(--tessel-text-secondary)',
-            }}
+            className="tessel-ghost-btn p-1.5 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -420,17 +416,13 @@ export function ThemeStudioModal({
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             <button
               type="button"
               disabled={!canUndo}
               onClick={handleUndo}
               aria-label="Undo theme change"
-              className="tessel-pressable tessel-control px-2 py-1 text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
-              style={{
-                backgroundColor: 'var(--tessel-bg-card)',
-                color: 'var(--tessel-text-secondary)',
-              }}
+              className="tessel-ghost-btn px-2 py-1 text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
             >
               <Undo2 className="h-3 w-3" />
               Undo
@@ -440,11 +432,7 @@ export function ThemeStudioModal({
               disabled={!canRedo}
               onClick={handleRedo}
               aria-label="Redo theme change"
-              className="tessel-pressable tessel-control px-2 py-1 text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
-              style={{
-                backgroundColor: 'var(--tessel-bg-card)',
-                color: 'var(--tessel-text-secondary)',
-              }}
+              className="tessel-ghost-btn px-2 py-1 text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
             >
               <Redo2 className="h-3 w-3" />
               Redo
@@ -453,11 +441,7 @@ export function ThemeStudioModal({
               type="button"
               onClick={handleReset}
               aria-label="Reset preview"
-              className="tessel-pressable tessel-control px-2 py-1 text-xs inline-flex items-center gap-1 cursor-pointer"
-              style={{
-                backgroundColor: 'var(--tessel-bg-card)',
-                color: 'var(--tessel-text-secondary)',
-              }}
+              className="tessel-ghost-btn px-2 py-1 text-xs inline-flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="h-3 w-3" />
               Reset
@@ -466,7 +450,7 @@ export function ThemeStudioModal({
         </div>
 
         {/* Scrollable Studio Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto tessel-scroll-contain px-5 py-4">
           {tab === 'visual' ? (
             <VisualControlsTab
               pack={draftPack}
@@ -516,11 +500,7 @@ export function ThemeStudioModal({
               <button
                 type="button"
                 onClick={() => void handleImportPack()}
-                className="tessel-pressable tessel-control px-2.5 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--tessel-bg-elevated)',
-                  color: 'var(--tessel-text-primary)',
-                }}
+                className="tessel-ghost-btn px-2.5 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer"
               >
                 <Upload className="h-3.5 w-3.5" />
                 Import Pack
@@ -528,11 +508,7 @@ export function ThemeStudioModal({
               <button
                 type="button"
                 onClick={() => void handleExportPack()}
-                className="tessel-pressable tessel-control px-2.5 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--tessel-bg-elevated)',
-                  color: 'var(--tessel-text-primary)',
-                }}
+                className="tessel-ghost-btn px-2.5 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" />
                 Export Pack

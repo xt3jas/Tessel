@@ -214,7 +214,7 @@ export function ObsidianSyncPanel({
       }}
     >
       <div
-        className="tessel-elevated w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 flex flex-col gap-5"
+        className="tessel-elevated w-full max-w-2xl max-h-[90vh] overflow-y-auto tessel-scroll-contain p-6 flex flex-col gap-5"
         style={{
           backgroundColor: 'var(--tessel-bg-elevated)',
           borderRadius: 'var(--tessel-radius-card)',
@@ -225,9 +225,9 @@ export function ObsidianSyncPanel({
           style={{ borderColor: 'var(--tessel-border-color)' }}
         >
           <div>
-            <h2 className="tessel-heading text-base">Obsidian Vault &amp; Portable Exports</h2>
+            <h2 className="tessel-heading text-base">Obsidian Vault &amp; Exports</h2>
             <p className="text-xs mt-1" style={{ color: 'var(--tessel-text-secondary)' }}>
-              Atomically mirror bookmarks as Obsidian Markdown while preserving everything below{' '}
+              Mirrors bookmarks to Markdown while preserving notes below{' '}
               <code className="tessel-mono text-[11px]">&lt;!-- tessel:user-notes --&gt;</code>.
             </p>
           </div>
@@ -235,11 +235,7 @@ export function ObsidianSyncPanel({
             type="button"
             onClick={onClose}
             aria-label="Close Obsidian & Export Panel"
-            className="tessel-pressable tessel-control p-1.5 cursor-pointer"
-            style={{
-              backgroundColor: 'var(--tessel-bg-card)',
-              color: 'var(--tessel-text-secondary)',
-            }}
+            className="tessel-ghost-btn p-1.5 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -318,7 +314,7 @@ export function ObsidianSyncPanel({
                     : 'Directory is read-only'
                   : 'Folder not found on disk'}
               </span>
-              <span className="tessel-mono text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
+              <span className="tessel-mono tessel-num text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
                 {vaultStatus.markdownFileCount} .md notes
               </span>
             </div>
@@ -407,8 +403,8 @@ export function ObsidianSyncPanel({
         </section>
 
         <section className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <span className="tessel-mono text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
-            {activeCount} active bookmarks ready to mirror
+          <span className="tessel-mono tessel-num text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
+            {activeCount} bookmarks
           </span>
           <button
             type="button"
@@ -432,7 +428,7 @@ export function ObsidianSyncPanel({
             style={{ backgroundColor: 'var(--tessel-bg-card)' }}
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: '#10b981' }} />
-            <span className="tessel-mono">
+            <span className="tessel-mono tessel-num">
               {mirrorReport.writtenCount} written · {mirrorReport.skippedUnchangedCount} unchanged ·{' '}
               {mirrorReport.failedCount} failed
             </span>

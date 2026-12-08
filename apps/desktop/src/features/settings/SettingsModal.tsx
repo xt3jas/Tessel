@@ -241,17 +241,13 @@ export function SettingsModal({
         >
           <div className="flex items-center gap-2">
             <Settings className="h-4 w-4" style={{ color: 'var(--tessel-accent)' }} />
-            <h2 className="tessel-heading text-base">Tessel Settings</h2>
+            <h2 className="tessel-heading text-base">Settings</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close Settings"
-            className="tessel-pressable tessel-control p-1.5 cursor-pointer"
-            style={{
-              backgroundColor: 'var(--tessel-bg-card)',
-              color: 'var(--tessel-text-secondary)',
-            }}
+            className="tessel-ghost-btn p-1.5 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -305,7 +301,7 @@ export function SettingsModal({
         </div>
 
         {/* Tab Panel Body */}
-        <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4">
+        <div className="flex-1 overflow-y-auto tessel-scroll-contain p-5 flex flex-col gap-4">
           {tab === 'sync' ? (
             <div className="flex flex-col gap-4">
               <div
@@ -526,10 +522,10 @@ export function SettingsModal({
               >
                 <div className="flex items-center gap-1.5">
                   <KeyRound className="h-3.5 w-3.5" style={{ color: 'var(--tessel-accent)' }} />
-                  <span className="text-xs font-medium">OS Keychain API Keys (Write-Only)</span>
+                  <span className="text-xs font-medium">OS Keychain API Keys</span>
                 </div>
                 <p className="text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
-                  API keys are stored strictly in your OS Keychain and never serialized into SQLite or UI state.
+                  Stored write-only in OS Keychain.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-2">

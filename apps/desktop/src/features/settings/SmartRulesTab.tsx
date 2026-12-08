@@ -359,11 +359,14 @@ export function SmartRulesTab({
       <section className="flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-xs font-medium" style={{ color: 'var(--tessel-text-primary)' }}>
-              Active Automation Rules ({existingRules.length})
+            <h3 className="text-xs font-medium inline-flex items-center gap-2" style={{ color: 'var(--tessel-text-primary)' }}>
+              <span>Automation Rules</span>
+              <span className="tessel-mono tessel-num text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
+                {existingRules.length}
+              </span>
             </h3>
             <p className="text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
-              Deterministic zero-AI rules run automatically in priority order during ingestion.
+              Runs automatically on sync.
             </p>
           </div>
           <button
@@ -382,8 +385,8 @@ export function SmartRulesTab({
         </div>
 
         {existingRules.length === 0 ? (
-          <p className="tessel-control px-3 py-3 text-xs" style={{ color: 'var(--tessel-text-muted)', backgroundColor: 'var(--tessel-bg-card)' }}>
-            No custom Smart Rules yet. Create one below to auto-tag domains, pin authors, or route threads.
+          <p className="text-xs py-1" style={{ color: 'var(--tessel-text-muted)' }}>
+            No rules yet. Create one below to route or tag incoming bookmarks.
           </p>
         ) : (
           <div className="flex flex-col gap-2" data-testid="smart-rules-list">

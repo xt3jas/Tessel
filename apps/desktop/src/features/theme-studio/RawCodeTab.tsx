@@ -66,7 +66,7 @@ export function RawCodeTab({ pack, onApplyPack }: RawCodeTabProps) {
             Scoped Custom CSS
           </label>
           <span className="tessel-mono text-[10px]" style={{ color: 'var(--tessel-text-muted)' }}>
-            Applied live to document · blocks @import / url()
+            Live CSS · blocks @import / url()
           </span>
         </div>
         <textarea

@@ -254,18 +254,14 @@ export function KnowledgeGraphView({
           <button
             type="button"
             onClick={onExitGraph}
-            className="tessel-pressable tessel-control px-2.5 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
-            style={{
-              backgroundColor: 'var(--tessel-bg-elevated)',
-              color: 'var(--tessel-text-primary)',
-            }}
+            className="tessel-ghost-btn px-2.5 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Feed
           </button>
 
           <span
-            className="tessel-mono text-xs px-2 inline-flex items-center gap-1.5"
+            className="tessel-mono tessel-num text-xs px-2 inline-flex items-center gap-1.5"
             style={{ color: 'var(--tessel-text-secondary)' }}
           >
             <Network className="h-3.5 w-3.5" style={{ color: 'var(--tessel-accent)' }} />
@@ -433,7 +429,7 @@ export function KnowledgeGraphView({
         {/* Accessible Inspector & Quick-Jump Index */}
         <aside
           aria-label="Graph Node Inspector"
-          className="lg:col-span-4 tessel-card flex flex-col gap-4 max-h-[520px] overflow-y-auto"
+          className="lg:col-span-4 tessel-card flex flex-col gap-4 max-h-[520px] overflow-y-auto tessel-scroll-contain"
         >
           {selectedNode ? (
             <div data-testid="graph-node-inspector" className="flex flex-col gap-3">
@@ -453,7 +449,7 @@ export function KnowledgeGraphView({
                     {selectedNode.subtitle}
                   </p>
                 </div>
-                <span className="tessel-mono text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
+                <span className="tessel-mono tessel-num text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
                   {selectedNode.degree} links
                 </span>
               </div>
@@ -515,8 +511,7 @@ export function KnowledgeGraphView({
                 Select a Node
               </h3>
               <p className="text-xs" style={{ color: 'var(--tessel-text-secondary)' }}>
-                Click any canvas node or select from the accessible index below to inspect
-                topic/tag/author connections or jump directly to the feed or reader.
+                Select a node to inspect connections or filter the feed.
               </p>
             </div>
           )}
@@ -526,10 +521,10 @@ export function KnowledgeGraphView({
             style={{ borderColor: 'var(--tessel-border-color)' }}
             data-testid="graph-node-list"
           >
-            <span className="text-[11px] font-medium" style={{ color: 'var(--tessel-text-muted)' }}>
+            <span className="text-[11px] font-medium tessel-num" style={{ color: 'var(--tessel-text-muted)' }}>
               Graph Index ({sortedQuickNodes.length})
             </span>
-            <div className="flex flex-col gap-1 max-h-60 overflow-y-auto">
+            <div className="flex flex-col gap-1 max-h-60 overflow-y-auto tessel-scroll-contain">
               {sortedQuickNodes.map((node) => {
                 const isSelected = node.id === selectedNodeId;
                 return (
