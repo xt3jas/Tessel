@@ -16,10 +16,10 @@ interface StepSetupProgressProps {
 }
 
 const STAGE_ORDER: readonly { id: SetupStageId; label: string }[] = [
-  { id: 'library', label: 'Initializing local SQLite & FTS5 index' },
-  { id: 'ingest', label: 'Connecting bookmark source & Smart Rules' },
-  { id: 'preferences', label: 'Securing Keychain & applying Visual Identity' },
-  { id: 'complete', label: 'Finalizing workspace' },
+  { id: 'library', label: 'Local SQLite workspace' },
+  { id: 'ingest', label: 'Bookmark source & rules' },
+  { id: 'preferences', label: 'Keychain & visual identity' },
+  { id: 'complete', label: 'Ready' },
 ];
 
 export function StepSetupProgress({
@@ -80,8 +80,8 @@ export function StepSetupProgress({
       </motion.div>
 
       <div>
-        <h2 className="tessel-heading text-2xl">Setting up Tessel for you…</h2>
-        <p className="mt-1.5 text-sm" style={{ color: 'var(--tessel-text-secondary)' }}>
+        <h2 className="tessel-heading text-2xl">Setting up Tessel…</h2>
+        <p className="mt-1 text-xs" style={{ color: 'var(--tessel-text-secondary)' }}>
           {statusMessage}
         </p>
       </div>

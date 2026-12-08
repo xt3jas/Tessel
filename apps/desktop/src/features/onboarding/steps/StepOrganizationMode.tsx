@@ -55,9 +55,9 @@ export function StepOrganizationMode({ draft, onUpdate }: StepOrganizationModePr
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="tessel-heading text-2xl">How should your library organize itself?</h2>
-        <p className="mt-1.5 text-sm leading-relaxed" style={{ color: 'var(--tessel-text-secondary)' }}>
-          All 4 workflows share one unified local database — switching philosophies later never loses bookmarks, tags, or highlights.
+        <h2 className="tessel-heading text-2xl">Organization style</h2>
+        <p className="mt-1 text-sm" style={{ color: 'var(--tessel-text-secondary)' }}>
+          Switch anytime — all modes share the same local library.
         </p>
       </div>
 
@@ -81,14 +81,9 @@ export function StepOrganizationMode({ draft, onUpdate }: StepOrganizationModePr
               <PresetMiniDiagram presetId={preset.id} />
 
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="tessel-heading text-sm" style={{ color: 'var(--tessel-text-primary)' }}>
-                    {preset.title}
-                  </h3>
-                  <p className="tessel-mono text-[11px] mt-0.5" style={{ color: 'var(--tessel-accent)' }}>
-                    {preset.tagline}
-                  </p>
-                </div>
+                <h3 className="tessel-heading text-sm" style={{ color: 'var(--tessel-text-primary)' }}>
+                  {preset.title}
+                </h3>
                 {isSelected ? (
                   <span
                     className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white"
@@ -102,18 +97,6 @@ export function StepOrganizationMode({ draft, onUpdate }: StepOrganizationModePr
               <p className="text-xs leading-relaxed" style={{ color: 'var(--tessel-text-secondary)' }}>
                 {preset.description}
               </p>
-
-              <ul className="space-y-1 pt-1 border-t" style={{ borderColor: 'var(--tessel-border-color)' }}>
-                {preset.highlights.map((bullet) => (
-                  <li
-                    key={bullet}
-                    className="text-[11px] leading-snug"
-                    style={{ color: 'var(--tessel-text-muted)' }}
-                  >
-                    • {bullet}
-                  </li>
-                ))}
-              </ul>
             </button>
           );
         })}
