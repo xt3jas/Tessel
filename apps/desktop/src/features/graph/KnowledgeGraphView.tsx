@@ -434,7 +434,7 @@ export function KnowledgeGraphView({
           {selectedNode ? (
             <div data-testid="graph-node-inspector" className="flex flex-col gap-3">
               <div className="flex items-start justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <span
                     className="tessel-pill px-2 py-0.5 tessel-mono text-[10px] uppercase"
                     style={{
@@ -449,7 +449,7 @@ export function KnowledgeGraphView({
                     {selectedNode.subtitle}
                   </p>
                 </div>
-                <span className="tessel-mono tessel-num text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
+                <span className="tessel-mono tessel-num text-[11px] shrink-0 whitespace-nowrap" style={{ color: 'var(--tessel-text-muted)' }}>
                   {selectedNode.degree} links
                 </span>
               </div>

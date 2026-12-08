@@ -687,10 +687,10 @@ export function AppShell({
     return (
       <div
         data-chrome-mode="arc-color-spaces"
-        className="tessel-canvas min-h-screen flex p-2.5 gap-2.5"
+        className="tessel-canvas min-h-screen md:h-screen md:overflow-hidden flex flex-col md:flex-row p-2.5 gap-2.5"
         style={{ backgroundColor: 'var(--tessel-bg-sidebar)' }}
       >
-        <aside className="w-60 shrink-0 flex flex-col justify-between p-2 gap-4 overflow-y-auto tessel-scroll-contain">
+        <aside className="md:w-60 shrink-0 flex flex-col justify-between p-2 gap-4 overflow-y-auto tessel-scroll-contain">
           <div className="space-y-5">
             <div className="tessel-drag-region flex items-center gap-2.5 px-2 pt-1">
               <span
@@ -722,7 +722,7 @@ export function AppShell({
         </aside>
 
         <div
-          className="flex-1 min-w-0 flex flex-col border overflow-hidden"
+          className="flex-1 min-w-0 min-h-0 flex flex-col border overflow-hidden"
           style={{
             backgroundColor: 'var(--tessel-bg-canvas)',
             borderColor: 'var(--tessel-border-color)',
@@ -760,7 +760,7 @@ export function AppShell({
   return (
     <div
       data-chrome-mode={chromeStyle}
-      className="tessel-canvas min-h-screen flex flex-col md:flex-row"
+      className="tessel-canvas min-h-screen md:h-screen md:overflow-hidden flex flex-col md:flex-row"
     >
       <aside
         className={`${
@@ -821,7 +821,7 @@ export function AppShell({
         <SidebarUtilityFooter {...utilityProps} />
       </aside>
 
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col">
         <header
           className={`tessel-drag-region border-b px-6 ${
             isPrecision ? 'py-2.5' : 'py-3.5'
