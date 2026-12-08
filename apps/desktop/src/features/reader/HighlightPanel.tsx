@@ -104,15 +104,11 @@ export function HighlightPanel({
 
   return (
     <section aria-label="Highlights and Margin Notes" className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Highlighter className="h-4 w-4" style={{ color: 'var(--tessel-accent)' }} />
-          <h3 className="tessel-heading text-sm">
-            Highlights &amp; Margin Notes ({activeHighlights.length})
-          </h3>
-        </div>
-        <span className="tessel-mono text-[10px]" style={{ color: 'var(--tessel-text-muted)' }}>
-          Select text above or paste a quote below
+      <div className="flex items-center gap-2">
+        <Highlighter className="h-4 w-4" style={{ color: 'var(--tessel-accent)' }} />
+        <h3 className="tessel-heading text-sm">Highlights</h3>
+        <span className="tessel-mono tessel-num text-xs" style={{ color: 'var(--tessel-text-muted)' }}>
+          {activeHighlights.length}
         </span>
       </div>
 
@@ -240,8 +236,7 @@ export function HighlightPanel({
                       type="button"
                       aria-label="Delete highlight"
                       onClick={() => onDeleteHighlight(hl.id)}
-                      className="tessel-pressable p-1 rounded cursor-pointer"
-                      style={{ color: 'var(--tessel-text-muted)' }}
+                      className="tessel-ghost-btn p-1 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

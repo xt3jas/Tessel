@@ -67,6 +67,7 @@ body {
   font-family: var(--tessel-font-heading);
   font-weight: var(--tessel-font-weight-heading);
   letter-spacing: var(--tessel-tracking-heading);
+  text-wrap: balance;
 }
 
 .tessel-mono {
@@ -115,7 +116,58 @@ body {
   border-radius: var(--tessel-radius-pill);
 }
 
+.tessel-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.tessel-scroll-contain {
+  overscroll-behavior: contain;
+}
+
+.tessel-ghost-btn {
+  border-radius: var(--tessel-radius-control);
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--tessel-text-muted);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 150ms var(--ease-out),
+    background-color var(--tessel-motion-fast) var(--ease-out),
+    color var(--tessel-motion-fast) var(--ease-out),
+    opacity 150ms var(--ease-out);
+}
+
+.tessel-ghost-btn:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tessel-ghost-btn:hover {
+    background-color: var(--tessel-surface-elevated);
+    color: var(--tessel-text-primary);
+  }
+
+  .tessel-row-actions {
+    opacity: 0;
+    transition: opacity 150ms var(--ease-out);
+  }
+
+  .tessel-card-interactive:hover .tessel-row-actions,
+  .tessel-card-interactive:focus-within .tessel-row-actions {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .tessel-row-actions {
+    opacity: 1;
+  }
+}
+
 .tessel-pressable {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition:
     transform 150ms var(--ease-out),
     background-color var(--tessel-motion-fast) var(--ease-out),

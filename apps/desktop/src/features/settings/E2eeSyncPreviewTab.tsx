@@ -98,30 +98,18 @@ export function E2eeSyncPreviewTab({ snapshot }: E2eeSyncPreviewTabProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      <div
-        className="tessel-control p-3.5 flex items-start gap-3"
-        style={{ backgroundColor: 'var(--tessel-bg-card)' }}
-      >
-        <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5" style={{ color: '#10b981' }} />
-        <div className="flex flex-col gap-1 text-xs">
-          <span className="font-medium" style={{ color: 'var(--tessel-text-primary)' }}>
-            Phase 2 Zero-Knowledge Encrypted Sync Ready
-          </span>
-          <p style={{ color: 'var(--tessel-text-secondary)' }}>
-            All SQLite tables already carry UUIDv7 primary keys, UTC timestamps, and{' '}
-            <code className="tessel-mono text-[11px]">deleted_at</code> tombstones. Text,
-            threads, highlights, and smart rules compress to ~0.5–1 KB per bookmark inside a
-            client-encrypted <code className="tessel-mono text-[11px]">AES-256-GCM</code> envelope
-            while keeping heavy media local.
-          </p>
-        </div>
-      </div>
+      <p className="text-xs flex items-center gap-2" style={{ color: 'var(--tessel-text-secondary)' }}>
+        <ShieldCheck className="h-4 w-4 shrink-0" style={{ color: '#10b981' }} />
+        <span>
+          Client-side <code className="tessel-mono text-[11px]">AES-256-GCM</code> envelope with local UUIDv7 tombstones.
+        </span>
+      </p>
 
       {/* Recovery Key Generator */}
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium" style={{ color: 'var(--tessel-text-primary)' }}>
-            256-Bit Local Recovery Key Preview
+            Recovery Key
           </span>
           <button
             type="button"
@@ -177,13 +165,13 @@ export function E2eeSyncPreviewTab({ snapshot }: E2eeSyncPreviewTabProps) {
           style={{ color: 'var(--tessel-text-primary)' }}
         >
           <Lock className="h-3.5 w-3.5" style={{ color: 'var(--tessel-accent)' }} />
-          Verify Local Zero-Knowledge Envelope on Your Library
+          Verify Local Envelope
         </label>
         <div className="flex flex-wrap items-center gap-2">
           <input
             id="e2ee-passphrase-input"
             type="password"
-            placeholder="Passphrase (stays in memory for this test only)"
+            placeholder="Passphrase…"
             value={passphrase}
             onChange={(e) => setPassphrase(e.target.value)}
             className="tessel-control flex-1 min-w-52 px-3 py-1.5 text-xs outline-none"
@@ -214,7 +202,7 @@ export function E2eeSyncPreviewTab({ snapshot }: E2eeSyncPreviewTabProps) {
             <div className="tessel-mono text-[11px]" style={{ color: '#10b981' }}>
               ✓ Verified {report.cipher} + {report.kdf} ({report.compression})
             </div>
-            <div className="tessel-mono text-[11px]" style={{ color: 'var(--tessel-text-secondary)' }}>
+            <div className="tessel-mono tessel-num text-[11px]" style={{ color: 'var(--tessel-text-secondary)' }}>
               Plaintext: {report.plaintextBytes} B → Encrypted Base64: {report.ciphertextBytes} chars
               · Verified {report.verifiedBookmarkCount} decrypted bookmarks · Ciphertext opaque:{' '}
               {report.ciphertextOpaque ? 'yes' : 'no'}

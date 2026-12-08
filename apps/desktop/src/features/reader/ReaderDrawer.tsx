@@ -259,20 +259,21 @@ export function ReaderDrawer({
             <div className="min-w-0">
               <h2 className="tessel-heading text-base truncate">{bookmark.authorName}</h2>
               <p className="tessel-mono text-xs truncate" style={{ color: 'var(--tessel-text-muted)' }}>
-                @{bookmark.authorHandle} · {bookmark.contentType}
+                @{bookmark.authorHandle}
+                {bookmark.contentType !== 'tweet' ? ` · ${bookmark.contentType}` : ''}
                 {topicName ? ` · ${topicName}` : ''}
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 aria-label={bookmark.isPinned ? 'Unpin bookmark' : 'Pin bookmark'}
                 onClick={() => onTogglePin(bookmark.id)}
-                className="tessel-pressable tessel-control px-2.5 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer"
+                className="tessel-ghost-btn px-2 py-1 text-xs inline-flex items-center gap-1 cursor-pointer"
                 style={{
-                  backgroundColor: bookmark.isPinned ? 'var(--tessel-accent-soft)' : 'var(--tessel-bg-card)',
-                  color: bookmark.isPinned ? 'var(--tessel-accent)' : 'var(--tessel-text-secondary)',
+                  backgroundColor: bookmark.isPinned ? 'var(--tessel-accent-soft)' : undefined,
+                  color: bookmark.isPinned ? 'var(--tessel-accent)' : undefined,
                 }}
               >
                 <Pin className="h-3.5 w-3.5" />
@@ -285,12 +286,12 @@ export function ReaderDrawer({
                 onClick={() =>
                   onSetReadState(bookmark.id, bookmark.readState === 'later' ? 'inbox' : 'later')
                 }
-                className="tessel-pressable tessel-control px-2.5 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer"
+                className="tessel-ghost-btn px-2 py-1 text-xs inline-flex items-center gap-1 cursor-pointer"
                 style={{
                   backgroundColor:
-                    bookmark.readState === 'later' ? 'var(--tessel-accent-soft)' : 'var(--tessel-bg-card)',
+                    bookmark.readState === 'later' ? 'var(--tessel-accent-soft)' : undefined,
                   color:
-                    bookmark.readState === 'later' ? 'var(--tessel-accent)' : 'var(--tessel-text-secondary)',
+                    bookmark.readState === 'later' ? 'var(--tessel-accent)' : undefined,
                 }}
               >
                 <Clock className="h-3.5 w-3.5" />
@@ -306,16 +307,12 @@ export function ReaderDrawer({
                     bookmark.readState === 'archived' ? 'inbox' : 'archived',
                   )
                 }
-                className="tessel-pressable tessel-control px-2.5 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer"
+                className="tessel-ghost-btn px-2 py-1 text-xs inline-flex items-center gap-1 cursor-pointer"
                 style={{
                   backgroundColor:
-                    bookmark.readState === 'archived'
-                      ? 'var(--tessel-accent-soft)'
-                      : 'var(--tessel-bg-card)',
+                    bookmark.readState === 'archived' ? 'var(--tessel-accent-soft)' : undefined,
                   color:
-                    bookmark.readState === 'archived'
-                      ? 'var(--tessel-accent)'
-                      : 'var(--tessel-text-secondary)',
+                    bookmark.readState === 'archived' ? 'var(--tessel-accent)' : undefined,
                 }}
               >
                 <Archive className="h-3.5 w-3.5" />
@@ -325,25 +322,18 @@ export function ReaderDrawer({
               <button
                 type="button"
                 onClick={() => void handleCopyMarkdown()}
-                className="tessel-pressable tessel-control px-2.5 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--tessel-bg-card)',
-                  color: 'var(--tessel-text-secondary)',
-                }}
+                className="tessel-ghost-btn px-2 py-1 text-xs inline-flex items-center gap-1 cursor-pointer"
               >
                 {copiedMarkdown ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-                <span>{copiedMarkdown ? 'Copied!' : 'Markdown'}</span>
+                <span>{copiedMarkdown ? 'Copied' : 'Markdown'}</span>
               </button>
 
               <a
                 href={bookmark.url}
                 target="_blank"
                 rel="noreferrer"
-                className="tessel-control px-2.5 py-1.5 text-xs inline-flex items-center gap-1"
-                style={{
-                  backgroundColor: 'var(--tessel-bg-card)',
-                  color: 'var(--tessel-accent)',
-                }}
+                className="tessel-ghost-btn px-2 py-1 text-xs inline-flex items-center gap-1"
+                style={{ color: 'var(--tessel-accent)' }}
               >
                 <span>X</span>
                 <ExternalLink className="h-3 w-3" />
@@ -353,8 +343,7 @@ export function ReaderDrawer({
                 type="button"
                 aria-label="Close preview"
                 onClick={onClose}
-                className="tessel-pressable tessel-control p-1.5 cursor-pointer"
-                style={{ backgroundColor: 'var(--tessel-bg-card)' }}
+                className="tessel-ghost-btn p-1.5 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -362,7 +351,7 @@ export function ReaderDrawer({
           </header>
 
           {/* Scrollable content body */}
-          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6" onMouseUp={handleCaptureSelection}>
+          <div className="flex-1 overflow-y-auto tessel-scroll-contain px-6 py-5 space-y-6" onMouseUp={handleCaptureSelection}>
             {/* Original Post Body */}
             <article className="space-y-4">
               <p className="text-base leading-relaxed whitespace-pre-line" style={{ color: 'var(--tessel-text-primary)' }}>
@@ -400,13 +389,9 @@ export function ReaderDrawer({
 
               {/* Quoted Tweet */}
               {bookmark.quote ? (
-                <div
-                  className="p-3.5 border space-y-1.5 text-xs"
-                  style={{
-                    borderRadius: 'var(--tessel-radius-control)',
-                    borderColor: 'var(--tessel-border-color)',
-                    backgroundColor: 'var(--tessel-bg-canvas)',
-                  }}
+                <blockquote
+                  className="border-l-2 pl-3.5 py-0.5 space-y-1 text-xs"
+                  style={{ borderColor: 'var(--tessel-border-color)' }}
                 >
                   <span className="font-semibold block" style={{ color: 'var(--tessel-text-primary)' }}>
                     {bookmark.quote.authorName}{' '}
@@ -417,28 +402,20 @@ export function ReaderDrawer({
                   <p className="leading-relaxed" style={{ color: 'var(--tessel-text-secondary)' }}>
                     {bookmark.quote.text}
                   </p>
-                </div>
+                </blockquote>
               ) : null}
             </article>
 
             {/* Stitched Thread Replies */}
             {sortedThread.length > 0 ? (
               <section aria-label="Stitched Thread" className="space-y-3 border-t pt-4" style={{ borderColor: 'var(--tessel-border-color)' }}>
-                <p className="tessel-mono text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
-                  Stitched Thread ({sortedThread.length} replies)
+                <p className="tessel-mono tessel-num text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
+                  Thread ({sortedThread.length})
                 </p>
-                <div className="space-y-2.5 border-l-2 pl-4" style={{ borderColor: 'var(--tessel-accent-soft)' }}>
+                <div className="space-y-3 border-l-2 pl-4" style={{ borderColor: 'var(--tessel-accent-soft)' }}>
                   {sortedThread.map((reply, idx) => (
-                    <div
-                      key={reply.id}
-                      className="p-3 border space-y-1"
-                      style={{
-                        borderRadius: 'var(--tessel-radius-control)',
-                        borderColor: 'var(--tessel-border-color)',
-                        backgroundColor: 'var(--tessel-bg-canvas)',
-                      }}
-                    >
-                      <span className="tessel-mono text-[10px]" style={{ color: 'var(--tessel-text-muted)' }}>
+                    <div key={reply.id} className="space-y-0.5 py-0.5">
+                      <span className="tessel-mono tessel-num text-[10px]" style={{ color: 'var(--tessel-text-muted)' }}>
                         {idx + 2}/{sortedThread.length + 1} · @{bookmark.authorHandle}
                       </span>
                       <p className="text-sm leading-relaxed" style={{ color: 'var(--tessel-text-primary)' }}>
@@ -531,7 +508,7 @@ export function ReaderDrawer({
                     }}
                   >
                     <div className="border-b pb-3 space-y-1" style={{ borderColor: 'var(--tessel-border-color)' }}>
-                      <p className="tessel-mono text-[11px]" style={{ color: 'var(--tessel-accent)' }}>
+                      <p className="tessel-mono tessel-num text-[11px]" style={{ color: 'var(--tessel-accent)' }}>
                         {cachedArticle.siteName ?? primaryLink.domain} · {cachedArticle.readingTimeMin} min read
                       </p>
                       <h3 className="tessel-heading text-lg">{cachedArticle.title}</h3>

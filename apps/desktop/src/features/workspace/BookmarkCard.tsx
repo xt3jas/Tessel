@@ -86,7 +86,7 @@ export function BookmarkCard({
           </span>
 
           <span
-            className="text-xs truncate flex-1"
+            className="text-xs truncate flex-1 min-w-0"
             style={{ color: 'var(--tessel-text-primary)' }}
           >
             {bookmark.summary ?? bookmark.text}
@@ -106,14 +106,16 @@ export function BookmarkCard({
             </span>
           ) : null}
 
-          <span
-            className="tessel-mono hidden md:inline-block text-[10px] px-1.5 py-0.5 tessel-control"
-            style={{ color: 'var(--tessel-text-muted)' }}
-          >
-            {bookmark.contentType}
-          </span>
+          {threadCount > 0 ? (
+            <span
+              className="tessel-mono tessel-num hidden md:inline-flex items-center gap-0.5 text-[10px]"
+              style={{ color: 'var(--tessel-text-muted)' }}
+            >
+              +{threadCount}
+            </span>
+          ) : null}
 
-          <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100">
+          <div className="tessel-row-actions flex items-center gap-0.5">
             <button
               type="button"
               aria-label={bookmark.isPinned ? 'Unpin bookmark' : 'Pin bookmark'}
@@ -121,7 +123,7 @@ export function BookmarkCard({
                 e.stopPropagation();
                 actions.onTogglePin(bookmark.id);
               }}
-              className="tessel-pressable p-1 rounded cursor-pointer"
+              className="tessel-ghost-btn p-1 cursor-pointer"
               style={{
                 color: bookmark.isPinned ? 'var(--tessel-accent)' : 'var(--tessel-text-muted)',
               }}
@@ -138,7 +140,7 @@ export function BookmarkCard({
                   bookmark.readState === 'later' ? 'inbox' : 'later',
                 );
               }}
-              className="tessel-pressable p-1 rounded cursor-pointer"
+              className="tessel-ghost-btn p-1 cursor-pointer"
               style={{
                 color:
                   bookmark.readState === 'later'
@@ -158,7 +160,7 @@ export function BookmarkCard({
                   bookmark.readState === 'archived' ? 'inbox' : 'archived',
                 );
               }}
-              className="tessel-pressable p-1 rounded cursor-pointer"
+              className="tessel-ghost-btn p-1 cursor-pointer"
               style={{
                 color:
                   bookmark.readState === 'archived'
@@ -262,13 +264,9 @@ export function BookmarkCard({
         ) : null}
 
         {bookmark.quote ? (
-          <div
-            className="p-2.5 text-xs space-y-1 border"
-            style={{
-              borderRadius: 'var(--tessel-radius-control)',
-              borderColor: 'var(--tessel-border-color)',
-              backgroundColor: 'var(--tessel-bg-canvas)',
-            }}
+          <blockquote
+            className="border-l-2 pl-2.5 py-0.5 text-xs space-y-0.5"
+            style={{ borderColor: 'var(--tessel-border-color)' }}
           >
             <span className="font-medium block" style={{ color: 'var(--tessel-text-primary)' }}>
               {bookmark.quote.authorName}{' '}
@@ -279,17 +277,13 @@ export function BookmarkCard({
             <p className="line-clamp-3" style={{ color: 'var(--tessel-text-secondary)' }}>
               {bookmark.quote.text}
             </p>
-          </div>
+          </blockquote>
         ) : null}
 
         {primaryLink ? (
           <div
-            className="inline-flex items-center gap-1.5 text-[11px] tessel-mono px-2 py-1 border max-w-full"
-            style={{
-              borderRadius: 'var(--tessel-radius-control)',
-              borderColor: 'var(--tessel-border-color)',
-              color: 'var(--tessel-text-secondary)',
-            }}
+            className="inline-flex items-center gap-1.5 text-[11px] tessel-mono max-w-full"
+            style={{ color: 'var(--tessel-text-muted)' }}
           >
             <ExternalLink className="h-3 w-3 shrink-0" />
             <span className="truncate">{primaryLink.domain}</span>
@@ -298,11 +292,11 @@ export function BookmarkCard({
       </div>
 
       <footer
-        className="pt-2 border-t flex items-center justify-between gap-2 text-[11px]"
-        style={{ borderColor: 'var(--tessel-border-color)', color: 'var(--tessel-text-muted)' }}
+        className="pt-1 flex items-center justify-between gap-2 text-[11px]"
+        style={{ color: 'var(--tessel-text-muted)' }}
       >
-        <div className="tessel-mono flex items-center gap-2">
-          <span>{bookmark.contentType}</span>
+        <div className="tessel-mono tessel-num flex items-center gap-2">
+          {bookmark.contentType !== 'tweet' ? <span>{bookmark.contentType}</span> : null}
           {threadCount > 0 ? (
             <span className="inline-flex items-center gap-1">
               <MessageSquareText className="h-3 w-3" />+{threadCount}
@@ -316,7 +310,7 @@ export function BookmarkCard({
           ) : null}
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="tessel-row-actions flex items-center gap-0.5">
           <button
             type="button"
             aria-label={bookmark.isPinned ? 'Unpin bookmark' : 'Pin bookmark'}
@@ -324,10 +318,10 @@ export function BookmarkCard({
               e.stopPropagation();
               actions.onTogglePin(bookmark.id);
             }}
-            className="tessel-pressable p-1.5 tessel-control cursor-pointer"
+            className="tessel-ghost-btn p-1.5 cursor-pointer"
             style={{
               color: bookmark.isPinned ? 'var(--tessel-accent)' : 'var(--tessel-text-muted)',
-              backgroundColor: bookmark.isPinned ? 'var(--tessel-accent-soft)' : 'transparent',
+              backgroundColor: bookmark.isPinned ? 'var(--tessel-accent-soft)' : undefined,
             }}
           >
             <Pin className="h-3 w-3" />
@@ -342,12 +336,12 @@ export function BookmarkCard({
                 bookmark.readState === 'later' ? 'inbox' : 'later',
               );
             }}
-            className="tessel-pressable p-1.5 tessel-control cursor-pointer"
+            className="tessel-ghost-btn p-1.5 cursor-pointer"
             style={{
               color:
                 bookmark.readState === 'later' ? 'var(--tessel-accent)' : 'var(--tessel-text-muted)',
               backgroundColor:
-                bookmark.readState === 'later' ? 'var(--tessel-accent-soft)' : 'transparent',
+                bookmark.readState === 'later' ? 'var(--tessel-accent-soft)' : undefined,
             }}
           >
             <Clock className="h-3 w-3" />
@@ -362,14 +356,14 @@ export function BookmarkCard({
                 bookmark.readState === 'archived' ? 'inbox' : 'archived',
               );
             }}
-            className="tessel-pressable p-1.5 tessel-control cursor-pointer"
+            className="tessel-ghost-btn p-1.5 cursor-pointer"
             style={{
               color:
                 bookmark.readState === 'archived'
                   ? 'var(--tessel-accent)'
                   : 'var(--tessel-text-muted)',
               backgroundColor:
-                bookmark.readState === 'archived' ? 'var(--tessel-accent-soft)' : 'transparent',
+                bookmark.readState === 'archived' ? 'var(--tessel-accent-soft)' : undefined,
             }}
           >
             <Archive className="h-3 w-3" />

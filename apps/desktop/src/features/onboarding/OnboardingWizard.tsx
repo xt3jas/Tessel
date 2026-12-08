@@ -23,7 +23,7 @@ export interface OnboardingWizardProps {
   setupStepDelayMs?: number;
 }
 
-const STEP_LABELS = ['Source', 'Workflow', 'Identity', 'AI (Optional)'] as const;
+const STEP_LABELS = ['Source', 'Workflow', 'Identity', 'AI'] as const;
 
 export function OnboardingWizard({
   bridge,
@@ -65,10 +65,7 @@ export function OnboardingWizard({
             <Layers className="h-4 w-4" />
           </span>
           <div>
-            <h1 className="tessel-heading text-sm leading-tight">Welcome to Tessel</h1>
-            <p className="tessel-mono text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
-              Local-first X Bookmarks Setup
-            </p>
+            <h1 className="tessel-heading text-sm leading-tight">Tessel</h1>
           </div>
         </div>
 
@@ -100,7 +97,7 @@ export function OnboardingWizard({
                     cursor: idx <= step ? 'pointer' : 'default',
                   }}
                 >
-                  {idx + 1}. {label}
+                  {label}
                 </button>
               );
             })}

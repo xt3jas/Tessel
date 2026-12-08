@@ -4,7 +4,7 @@ import {
   detectLocalOllama,
   type AIProviderId,
 } from '@tessel/core';
-import { Cpu, KeyRound, ShieldCheck, WifiOff } from 'lucide-react';
+import { Cpu, KeyRound, WifiOff } from 'lucide-react';
 
 import type { OnboardingDraft } from '../types.js';
 
@@ -21,10 +21,10 @@ interface ProviderOption {
 }
 
 const PROVIDER_OPTIONS: readonly ProviderOption[] = [
-  { id: 'none', label: 'No AI (100% Offline)', subtitle: 'Deterministic rules & FTS5 search' },
+  { id: 'none', label: 'No AI (Offline)', subtitle: 'Rules & FTS5 search' },
   { id: 'ollama', label: 'Local Ollama', subtitle: 'Private on-device models' },
-  { id: 'openai', label: 'OpenAI', subtitle: 'gpt-4o-mini + embeddings' },
-  { id: 'gemini', label: 'Google Gemini', subtitle: 'gemini-2.5-flash + embeddings' },
+  { id: 'openai', label: 'OpenAI', subtitle: 'gpt-4o-mini · embeddings' },
+  { id: 'gemini', label: 'Google Gemini', subtitle: 'gemini-2.5-flash · embeddings' },
   { id: 'anthropic', label: 'Anthropic Claude', subtitle: 'claude-3-5-haiku' },
   { id: 'openrouter', label: 'OpenRouter', subtitle: 'Multi-model gateway' },
 ];
@@ -89,19 +89,9 @@ export function StepOptionalAi({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="tessel-heading text-2xl">Optional AI superpowers (BYOK)</h2>
-        <p className="mt-1.5 text-sm leading-relaxed" style={{ color: 'var(--tessel-text-secondary)' }}>
-          Tessel works completely offline with zero AI keys. Optionally connect local Ollama or your own API key for semantic search, auto-summaries, and the AI Theme Designer.
-        </p>
-      </div>
-
-      <div
-        className="tessel-card flex items-center gap-3"
-        style={{ backgroundColor: 'var(--tessel-bg-elevated)' }}
-      >
-        <ShieldCheck className="h-5 w-5 shrink-0" style={{ color: 'var(--tessel-accent)' }} />
-        <p className="text-xs leading-relaxed" style={{ color: 'var(--tessel-text-secondary)' }}>
-          Keys are saved strictly inside your operating system Keychain and sent directly from your device to your chosen provider — never to any Tessel server.
+        <h2 className="tessel-heading text-2xl">AI assistant</h2>
+        <p className="mt-1 text-sm" style={{ color: 'var(--tessel-text-secondary)' }}>
+          Optional — Tessel runs offline without AI keys.
         </p>
       </div>
 
@@ -160,13 +150,13 @@ export function StepOptionalAi({
                 className="block text-xs font-medium"
                 style={{ color: 'var(--tessel-text-primary)' }}
               >
-                {draft.aiProvider.toUpperCase()} API Key (saved directly to OS Keychain)
+                {draft.aiProvider.toUpperCase()} API Key (OS Keychain)
               </label>
               <input
                 id="onboarding-ai-api-key"
                 type="password"
                 autoComplete="off"
-                placeholder={`Paste your ${draft.aiProvider} API key (optional — can add later in Settings)…`}
+                placeholder={`Paste ${draft.aiProvider} API key (optional)…`}
                 value={draft.aiApiKey}
                 onChange={(e) => onUpdate({ aiApiKey: e.target.value })}
                 className="w-full tessel-control px-3 py-2 text-xs outline-none"

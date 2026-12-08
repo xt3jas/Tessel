@@ -4,8 +4,7 @@ import { IdentityPackSchema, type IdentityPack } from './schema.js';
 export const APPLE_CRAFT_IDENTITY: IdentityPack = IdentityPackSchema.parse({
   id: 'apple-craft',
   name: 'Craft & Native',
-  description:
-    'Warm macOS vibrancy, crisp SF typography, translucent sidebar rail, and fluid Apple spring physics.',
+  description: 'Light · Translucent macOS',
   author: 'Tessel',
   version: '1.0.0',
   baseAppearance: 'light',
@@ -60,8 +59,7 @@ export const APPLE_CRAFT_IDENTITY: IdentityPack = IdentityPackSchema.parse({
 export const LINEAR_PRECISION_IDENTITY: IdentityPack = IdentityPackSchema.parse({
   id: 'linear-precision',
   name: 'Precision',
-  description:
-    'Dark-first charcoal surfaces, 1px hairlines, monospace metadata, compact rows, and snappy Cmd+K utility.',
+  description: 'Dark · Dense utility',
   author: 'Tessel',
   version: '1.0.0',
   baseAppearance: 'dark',
@@ -116,8 +114,7 @@ export const LINEAR_PRECISION_IDENTITY: IdentityPack = IdentityPackSchema.parse(
 export const EDITORIAL_GALLERY_IDENTITY: IdentityPack = IdentityPackSchema.parse({
   id: 'editorial-gallery',
   name: 'Gallery',
-  description:
-    'Warm archival paper canvas, editorial serif titles, floating minimal pill bar, and calm masonry flow.',
+  description: 'Warm paper · Editorial serif',
   author: 'Tessel',
   version: '1.0.0',
   baseAppearance: 'light',
@@ -172,8 +169,7 @@ export const EDITORIAL_GALLERY_IDENTITY: IdentityPack = IdentityPackSchema.parse
 export const ARC_SPACES_IDENTITY: IdentityPack = IdentityPackSchema.parse({
   id: 'arc-spaces',
   name: 'Spaces',
-  description:
-    'Tinted studio frame, color-coded Arc-style topic spaces, generous curves, and tactile spring energy.',
+  description: 'Tinted frame · Color spaces',
   author: 'Tessel',
   version: '1.0.0',
   baseAppearance: 'light',
