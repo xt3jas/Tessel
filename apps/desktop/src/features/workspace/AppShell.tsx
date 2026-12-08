@@ -102,7 +102,7 @@ function PrimaryNavSection({
               <Icon className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{item.label}</span>
             </span>
-            <span className="tessel-mono text-[11px] opacity-80">{item.count}</span>
+            <span className="tessel-mono tessel-num text-[11px] opacity-75">{item.count}</span>
           </button>
         );
       })}
@@ -167,7 +167,7 @@ function TopicsAndCollections({
                     />
                     <span className="truncate">{topic.name}</span>
                   </span>
-                  <span className="tessel-mono text-[10px] opacity-75">{count}</span>
+                  <span className="tessel-mono tessel-num text-[10px] opacity-75">{count}</span>
                 </button>
               );
             })}
@@ -204,7 +204,7 @@ function TopicsAndCollections({
                     <Folder className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">{col.name}</span>
                   </span>
-                  <span className="tessel-mono text-[10px] opacity-75">{count}</span>
+                  <span className="tessel-mono tessel-num text-[10px] opacity-75">{count}</span>
                 </button>
               );
             })}
@@ -215,23 +215,116 @@ function TopicsAndCollections({
   );
 }
 
-interface FeedToolbarControlsProps {
+interface UtilityControlsProps {
+  allIdentities: IdentityPack[];
+  activeIdentityId: string;
+  onSelectIdentity: (id: string) => void;
+  onOpenThemeStudio?: () => void;
+  onOpenObsidianModal?: () => void;
+  onOpenSettingsModal?: () => void;
+  onReopenOnboarding: () => void;
+}
+
+function SidebarUtilityFooter({
+  allIdentities,
+  activeIdentityId,
+  onSelectIdentity,
+  onOpenThemeStudio,
+  onOpenObsidianModal,
+  onOpenSettingsModal,
+  onReopenOnboarding,
+}: UtilityControlsProps) {
+  return (
+    <div
+      className="mt-auto pt-3 border-t space-y-2 tessel-no-drag"
+      style={{ borderColor: 'var(--tessel-border-color)' }}
+    >
+      <label className="sr-only" htmlFor="workspace-identity-select">
+        Visual Identity
+      </label>
+      <div className="flex items-center gap-1.5 px-2 py-1 tessel-ghost-btn">
+        <Palette className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--tessel-accent)' }} />
+        <select
+          id="workspace-identity-select"
+          aria-label="Switch Visual Identity"
+          value={activeIdentityId}
+          onChange={(e) => onSelectIdentity(e.target.value)}
+          className="w-full bg-transparent text-xs outline-none cursor-pointer truncate"
+          style={{ color: 'var(--tessel-text-primary)' }}
+        >
+          {allIdentities.map((pack) => (
+            <option key={pack.id} value={pack.id}>
+              {pack.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="flex items-center justify-between px-1">
+        <div className="flex items-center gap-0.5">
+          {onOpenThemeStudio ? (
+            <button
+              type="button"
+              onClick={onOpenThemeStudio}
+              title="Theme Studio"
+              aria-label="Open Theme Studio"
+              className="tessel-ghost-btn p-1.5 cursor-pointer"
+              style={{ color: 'var(--tessel-accent)' }}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+
+          {onOpenObsidianModal ? (
+            <button
+              type="button"
+              onClick={onOpenObsidianModal}
+              title="Obsidian Vault & Exports"
+              aria-label="Obsidian Vault & Exports"
+              className="tessel-ghost-btn p-1.5 cursor-pointer"
+            >
+              <FileCode2 className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+
+          {onOpenSettingsModal ? (
+            <button
+              type="button"
+              onClick={onOpenSettingsModal}
+              title="Settings & Smart Rules"
+              aria-label="Open Settings"
+              className="tessel-ghost-btn p-1.5 cursor-pointer"
+            >
+              <Settings className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+        </div>
+
+        <button
+          type="button"
+          onClick={onReopenOnboarding}
+          title="Setup Wizard"
+          aria-label="Setup Wizard"
+          className="tessel-ghost-btn p-1.5 cursor-pointer"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+interface FeedToolbarControlsProps extends UtilityControlsProps {
   queryText: string;
   onQueryTextChange: (text: string) => void;
   feedView: FeedViewMode;
   onFeedViewChange: (view: FeedViewMode) => void;
-  allIdentities: IdentityPack[];
-  activeIdentityId: string;
-  onSelectIdentity: (id: string) => void;
   isSyncing: boolean;
   onSyncNow: () => void;
   isGraphView?: boolean;
   onToggleGraphView?: () => void;
   onOpenCommandPalette?: () => void;
-  onOpenThemeStudio?: () => void;
-  onOpenObsidianModal?: () => void;
-  onOpenSettingsModal?: () => void;
-  onReopenOnboarding: () => void;
+  showUtilities?: boolean;
 }
 
 function FeedToolbarControls({
@@ -251,9 +344,10 @@ function FeedToolbarControls({
   onOpenObsidianModal,
   onOpenSettingsModal,
   onReopenOnboarding,
+  showUtilities = false,
 }: FeedToolbarControlsProps) {
   return (
-    <div className="flex flex-wrap items-center gap-2 tessel-no-drag">
+    <div className="flex flex-wrap items-center gap-1.5 tessel-no-drag">
       <div className="relative flex items-center">
         <Search
           className="h-3.5 w-3.5 absolute left-2.5 pointer-events-none"
@@ -262,10 +356,10 @@ function FeedToolbarControls({
         <input
           type="search"
           aria-label="Filter bookmarks"
-          placeholder="Filter feed…"
+          placeholder="Filter…"
           value={queryText}
           onChange={(e) => onQueryTextChange(e.target.value)}
-          className="tessel-control pl-8 pr-2.5 py-1.5 text-xs w-40 sm:w-52 outline-none"
+          className="tessel-control pl-8 pr-2.5 py-1 text-xs w-36 sm:w-44 outline-none"
           style={{
             backgroundColor: 'var(--tessel-bg-card)',
             color: 'var(--tessel-text-primary)',
@@ -277,11 +371,8 @@ function FeedToolbarControls({
         <button
           type="button"
           onClick={onOpenCommandPalette}
-          className="tessel-pressable tessel-control tessel-mono px-2.5 py-1.5 text-[11px] cursor-pointer"
-          style={{
-            backgroundColor: 'var(--tessel-bg-card)',
-            color: 'var(--tessel-text-secondary)',
-          }}
+          aria-label="Open Command Palette"
+          className="tessel-ghost-btn tessel-mono px-2 py-1 text-[11px] cursor-pointer"
         >
           ⌘K
         </button>
@@ -310,46 +401,10 @@ function FeedToolbarControls({
               }}
             >
               <Icon className="h-3 w-3" />
-              <span className="hidden md:inline">{mode.label}</span>
+              <span className="hidden lg:inline">{mode.label}</span>
             </button>
           );
         })}
-      </div>
-
-      <button
-        type="button"
-        onClick={onSyncNow}
-        disabled={isSyncing}
-        aria-label="Sync Now"
-        className="tessel-pressable tessel-control px-2.5 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-        style={{
-          backgroundColor: 'var(--tessel-bg-card)',
-          color: 'var(--tessel-text-primary)',
-        }}
-      >
-        <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-        <span className="hidden sm:inline">{isSyncing ? 'Syncing' : 'Sync'}</span>
-      </button>
-
-      <label className="sr-only" htmlFor="workspace-identity-select">
-        Visual Identity
-      </label>
-      <div className="inline-flex items-center gap-1 tessel-control px-2 py-1" style={{ backgroundColor: 'var(--tessel-bg-card)' }}>
-        <Palette className="h-3.5 w-3.5" style={{ color: 'var(--tessel-accent)' }} />
-        <select
-          id="workspace-identity-select"
-          aria-label="Switch Visual Identity"
-          value={activeIdentityId}
-          onChange={(e) => onSelectIdentity(e.target.value)}
-          className="bg-transparent text-xs outline-none cursor-pointer"
-          style={{ color: 'var(--tessel-text-primary)' }}
-        >
-          {allIdentities.map((pack) => (
-            <option key={pack.id} value={pack.id}>
-              {pack.name}
-            </option>
-          ))}
-        </select>
       </div>
 
       {onToggleGraphView ? (
@@ -358,81 +413,101 @@ function FeedToolbarControls({
           onClick={onToggleGraphView}
           aria-pressed={Boolean(isGraphView)}
           aria-label="Knowledge Graph"
-          title="Knowledge Graph View"
-          className="tessel-pressable tessel-control px-2.5 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+          title="Knowledge Graph"
+          className="tessel-ghost-btn px-2 py-1 text-xs inline-flex items-center gap-1 cursor-pointer"
           style={{
-            backgroundColor: isGraphView
-              ? 'var(--tessel-accent-soft)'
-              : 'var(--tessel-bg-card)',
-            color: isGraphView ? 'var(--tessel-accent)' : 'var(--tessel-text-primary)',
+            backgroundColor: isGraphView ? 'var(--tessel-accent-soft)' : undefined,
+            color: isGraphView ? 'var(--tessel-accent)' : undefined,
           }}
         >
           <Network className="h-3.5 w-3.5" />
-          <span className="hidden md:inline">Graph</span>
-        </button>
-      ) : null}
-
-      {onOpenThemeStudio ? (
-        <button
-          type="button"
-          onClick={onOpenThemeStudio}
-          title="Theme Studio & AI Designer"
-          aria-label="Open Theme Studio"
-          className="tessel-pressable tessel-control p-1.5 cursor-pointer"
-          style={{
-            backgroundColor: 'var(--tessel-bg-card)',
-            color: 'var(--tessel-accent)',
-          }}
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-        </button>
-      ) : null}
-
-      {onOpenObsidianModal ? (
-        <button
-          type="button"
-          onClick={onOpenObsidianModal}
-          title="Obsidian Vault & Exports"
-          aria-label="Obsidian Vault & Exports"
-          className="tessel-pressable tessel-control p-1.5 cursor-pointer"
-          style={{
-            backgroundColor: 'var(--tessel-bg-card)',
-            color: 'var(--tessel-text-secondary)',
-          }}
-        >
-          <FileCode2 className="h-3.5 w-3.5" />
-        </button>
-      ) : null}
-
-      {onOpenSettingsModal ? (
-        <button
-          type="button"
-          onClick={onOpenSettingsModal}
-          title="Settings & Smart Rules"
-          aria-label="Open Settings"
-          className="tessel-pressable tessel-control p-1.5 cursor-pointer"
-          style={{
-            backgroundColor: 'var(--tessel-bg-card)',
-            color: 'var(--tessel-text-secondary)',
-          }}
-        >
-          <Settings className="h-3.5 w-3.5" />
+          <span className="hidden lg:inline">Graph</span>
         </button>
       ) : null}
 
       <button
         type="button"
-        onClick={onReopenOnboarding}
-        title="Open Setup Wizard"
-        aria-label="Setup Wizard"
-        className="tessel-pressable tessel-control p-1.5 cursor-pointer"
-        style={{
-          backgroundColor: 'var(--tessel-bg-card)',
-          color: 'var(--tessel-text-secondary)',
-        }}
+        onClick={onSyncNow}
+        disabled={isSyncing}
+        aria-label="Sync Now"
+        title="Sync Now"
+        className="tessel-ghost-btn px-2 py-1 text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
       >
-        <RotateCcw className="h-3.5 w-3.5" />
+        <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+        <span className="hidden lg:inline">{isSyncing ? 'Syncing' : 'Sync'}</span>
       </button>
+
+      {showUtilities ? (
+        <>
+          <label className="sr-only" htmlFor="workspace-identity-select">
+            Visual Identity
+          </label>
+          <div className="inline-flex items-center gap-1 px-1.5 py-1 tessel-ghost-btn">
+            <Palette className="h-3.5 w-3.5" style={{ color: 'var(--tessel-accent)' }} />
+            <select
+              id="workspace-identity-select"
+              aria-label="Switch Visual Identity"
+              value={activeIdentityId}
+              onChange={(e) => onSelectIdentity(e.target.value)}
+              className="bg-transparent text-xs outline-none cursor-pointer"
+              style={{ color: 'var(--tessel-text-primary)' }}
+            >
+              {allIdentities.map((pack) => (
+                <option key={pack.id} value={pack.id}>
+                  {pack.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {onOpenThemeStudio ? (
+            <button
+              type="button"
+              onClick={onOpenThemeStudio}
+              title="Theme Studio"
+              aria-label="Open Theme Studio"
+              className="tessel-ghost-btn p-1.5 cursor-pointer"
+              style={{ color: 'var(--tessel-accent)' }}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+
+          {onOpenObsidianModal ? (
+            <button
+              type="button"
+              onClick={onOpenObsidianModal}
+              title="Obsidian Vault & Exports"
+              aria-label="Obsidian Vault & Exports"
+              className="tessel-ghost-btn p-1.5 cursor-pointer"
+            >
+              <FileCode2 className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+
+          {onOpenSettingsModal ? (
+            <button
+              type="button"
+              onClick={onOpenSettingsModal}
+              title="Settings & Smart Rules"
+              aria-label="Open Settings"
+              className="tessel-ghost-btn p-1.5 cursor-pointer"
+            >
+              <Settings className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={onReopenOnboarding}
+            title="Setup Wizard"
+            aria-label="Setup Wizard"
+            className="tessel-ghost-btn p-1.5 cursor-pointer"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </button>
+        </>
+      ) : null}
     </div>
   );
 }
@@ -472,24 +547,29 @@ export function AppShell({
   const collections = snapshot?.collections ?? [];
   const sectionTitle = describeNavFilter(activeNav, snapshot);
 
-  const sharedToolbar = (
+  const utilityProps: UtilityControlsProps = {
+    allIdentities,
+    activeIdentityId: activeIdentity.id,
+    onSelectIdentity: (id) => void selectIdentity(id),
+    onOpenThemeStudio,
+    onOpenObsidianModal,
+    onOpenSettingsModal,
+    onReopenOnboarding,
+  };
+
+  const renderToolbar = (showUtilities: boolean) => (
     <FeedToolbarControls
       queryText={queryText}
       onQueryTextChange={onQueryTextChange}
       feedView={feedView}
       onFeedViewChange={onFeedViewChange}
-      allIdentities={allIdentities}
-      activeIdentityId={activeIdentity.id}
-      onSelectIdentity={(id) => void selectIdentity(id)}
       isSyncing={isSyncing}
       onSyncNow={onSyncNow}
       isGraphView={isGraphView}
       onToggleGraphView={onToggleGraphView}
       onOpenCommandPalette={onOpenCommandPalette}
-      onOpenThemeStudio={onOpenThemeStudio}
-      onOpenObsidianModal={onOpenObsidianModal}
-      onOpenSettingsModal={onOpenSettingsModal}
-      onReopenOnboarding={onReopenOnboarding}
+      showUtilities={showUtilities}
+      {...utilityProps}
     />
   );
 
@@ -550,7 +630,7 @@ export function AppShell({
               </button>
             </nav>
 
-            {sharedToolbar}
+            {renderToolbar(true)}
           </div>
         </header>
 
@@ -582,12 +662,19 @@ export function AppShell({
           </div>
         ) : null}
 
-        <main id="tessel-main-content" className="mx-auto w-full max-w-6xl flex-1 px-6 py-6 space-y-5">
+        <main id="tessel-main-content" className="mx-auto w-full max-w-6xl flex-1 px-6 py-6 space-y-5 tessel-scroll-contain">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h1 className="tessel-heading text-2xl">{sectionTitle}</h1>
-            <span className="tessel-mono text-xs" style={{ color: 'var(--tessel-text-muted)' }}>
-              {filteredCount} items{syncStatusMessage ? ` · ${syncStatusMessage}` : ''}
-            </span>
+            <div className="flex items-baseline gap-2.5">
+              <h1 className="tessel-heading text-2xl">{sectionTitle}</h1>
+              <span className="tessel-mono tessel-num text-xs" style={{ color: 'var(--tessel-text-muted)' }}>
+                {filteredCount}
+              </span>
+            </div>
+            {syncStatusMessage ? (
+              <span className="tessel-mono text-xs" style={{ color: 'var(--tessel-text-muted)' }}>
+                {syncStatusMessage}
+              </span>
+            ) : null}
           </div>
           {children}
         </main>
@@ -603,20 +690,20 @@ export function AppShell({
         className="tessel-canvas min-h-screen flex p-2.5 gap-2.5"
         style={{ backgroundColor: 'var(--tessel-bg-sidebar)' }}
       >
-        <aside className="w-60 shrink-0 flex flex-col justify-between p-2 space-y-4 overflow-y-auto">
+        <aside className="w-60 shrink-0 flex flex-col justify-between p-2 gap-4 overflow-y-auto tessel-scroll-contain">
           <div className="space-y-5">
             <div className="tessel-drag-region flex items-center gap-2.5 px-2 pt-1">
               <span
-                className="inline-flex h-8 w-8 items-center justify-center tessel-control text-white"
+                className="inline-flex h-7 w-7 items-center justify-center tessel-control text-white"
                 style={{ backgroundColor: 'var(--tessel-accent)' }}
               >
-                <Layers className="h-4 w-4" />
+                <Layers className="h-3.5 w-3.5" />
               </span>
-              <div>
-                <p className="tessel-heading text-sm leading-tight">Tessel Spaces</p>
-                <p className="tessel-mono text-[10px]" style={{ color: 'var(--tessel-text-muted)' }}>
-                  {counts.all} saved
-                </p>
+              <div className="flex items-baseline gap-2">
+                <p className="tessel-heading text-sm leading-tight">Tessel</p>
+                <span className="tessel-mono tessel-num text-[10px]" style={{ color: 'var(--tessel-text-muted)' }}>
+                  {counts.all}
+                </span>
               </div>
             </div>
 
@@ -630,6 +717,8 @@ export function AppShell({
               arcStyle
             />
           </div>
+
+          <SidebarUtilityFooter {...utilityProps} />
         </aside>
 
         <div
@@ -645,16 +734,21 @@ export function AppShell({
             className="px-5 py-3 border-b flex flex-wrap items-center justify-between gap-3"
             style={{ borderColor: 'var(--tessel-border-color)' }}
           >
-            <div>
+            <div className="flex items-baseline gap-2.5">
               <h1 className="tessel-heading text-lg leading-tight">{sectionTitle}</h1>
-              <p className="tessel-mono text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
-                {filteredCount} bookmarks{syncStatusMessage ? ` · ${syncStatusMessage}` : ''}
-              </p>
+              <span className="tessel-mono tessel-num text-xs" style={{ color: 'var(--tessel-text-muted)' }}>
+                {filteredCount}
+              </span>
+              {syncStatusMessage ? (
+                <span className="tessel-mono text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
+                  · {syncStatusMessage}
+                </span>
+              ) : null}
             </div>
-            {sharedToolbar}
+            {renderToolbar(false)}
           </header>
 
-          <main id="tessel-main-content" className="flex-1 p-5 overflow-y-auto">{children}</main>
+          <main id="tessel-main-content" className="flex-1 p-5 overflow-y-auto tessel-scroll-contain">{children}</main>
         </div>
       </div>
     );
@@ -671,7 +765,7 @@ export function AppShell({
       <aside
         className={`${
           isPrecision ? 'md:w-56' : 'md:w-64'
-        } shrink-0 tessel-sidebar border-b md:border-b-0 md:border-r p-3 flex flex-col gap-4 overflow-y-auto`}
+        } shrink-0 tessel-sidebar border-b md:border-b-0 md:border-r p-3 flex flex-col gap-4 overflow-y-auto tessel-scroll-contain`}
       >
         <div className="tessel-drag-region flex items-center justify-between px-2 pt-1">
           <div className="flex items-center gap-2 tessel-no-drag">
@@ -686,7 +780,7 @@ export function AppShell({
             </span>
             <span className="tessel-heading text-sm">Tessel</span>
           </div>
-          <span className="tessel-mono text-[10px]" style={{ color: 'var(--tessel-text-muted)' }}>
+          <span className="tessel-mono tessel-num text-[10px]" style={{ color: 'var(--tessel-text-muted)' }}>
             {counts.all}
           </span>
         </div>
@@ -723,6 +817,8 @@ export function AppShell({
           activeNav={activeNav}
           onSelectNav={onSelectNav}
         />
+
+        <SidebarUtilityFooter {...utilityProps} />
       </aside>
 
       <div className="flex-1 min-w-0 flex flex-col">
@@ -732,18 +828,23 @@ export function AppShell({
           } flex flex-wrap items-center justify-between gap-3`}
           style={{ borderColor: 'var(--tessel-border-color)' }}
         >
-          <div className="tessel-no-drag">
+          <div className="tessel-no-drag flex items-baseline gap-2.5">
             <h1 className={`tessel-heading ${isPrecision ? 'text-sm' : 'text-lg'} leading-tight`}>
               {sectionTitle}
             </h1>
-            <p className="tessel-mono text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
-              {filteredCount} showing{syncStatusMessage ? ` · ${syncStatusMessage}` : ''}
-            </p>
+            <span className="tessel-mono tessel-num text-xs" style={{ color: 'var(--tessel-text-muted)' }}>
+              {filteredCount}
+            </span>
+            {syncStatusMessage ? (
+              <span className="tessel-mono text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
+                · {syncStatusMessage}
+              </span>
+            ) : null}
           </div>
-          {sharedToolbar}
+          {renderToolbar(false)}
         </header>
 
-        <main id="tessel-main-content" className="flex-1 px-6 py-5 overflow-y-auto">{children}</main>
+        <main id="tessel-main-content" className="flex-1 px-6 py-5 overflow-y-auto tessel-scroll-contain">{children}</main>
       </div>
     </div>
   );

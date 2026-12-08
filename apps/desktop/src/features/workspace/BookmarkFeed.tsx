@@ -28,10 +28,7 @@ export function BookmarkFeed({
       <div data-feed-view={viewMode} className="tessel-card text-center py-12 space-y-3">
         <BookmarkX className="h-6 w-6 mx-auto" style={{ color: 'var(--tessel-text-muted)' }} />
         <p className="tessel-heading text-sm" style={{ color: 'var(--tessel-text-primary)' }}>
-          No bookmarks match this view
-        </p>
-        <p className="text-xs" style={{ color: 'var(--tessel-text-secondary)' }}>
-          Clear your search text or switch back to All Bookmarks.
+          No bookmarks match this filter
         </p>
         {onResetFilters ? (
           <button
@@ -75,18 +72,18 @@ export function BookmarkFeed({
         </div>
 
         <p
-          className="tessel-mono text-[11px] flex flex-wrap items-center gap-3 px-1"
+          className="tessel-mono text-[11px] flex flex-wrap items-center gap-2.5 px-1"
           style={{ color: 'var(--tessel-text-muted)' }}
         >
           <span>J/K Navigate</span>
           <span>·</span>
           <span>E Archive</span>
           <span>·</span>
-          <span>L Read Later</span>
+          <span>L Later</span>
           <span>·</span>
           <span>P Pin</span>
           <span>·</span>
-          <span>Enter Open</span>
+          <span>↵ Open</span>
         </p>
       </div>
     );
@@ -137,7 +134,8 @@ export function BookmarkFeed({
                     {selected.authorName}
                   </h3>
                   <p className="tessel-mono text-xs" style={{ color: 'var(--tessel-text-muted)' }}>
-                    @{selected.authorHandle} · {selected.contentType}
+                    @{selected.authorHandle}
+                    {selected.contentType !== 'tweet' ? ` · ${selected.contentType}` : ''}
                   </p>
                 </div>
 
@@ -202,18 +200,16 @@ export function BookmarkFeed({
               </p>
 
               {selected.threadTweets.length > 0 ? (
-                <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: 'var(--tessel-border-color)' }}>
-                  <p className="tessel-mono text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
-                    Stitched Thread ({selected.threadTweets.length} replies)
+                <div className="space-y-3 pt-3 border-t" style={{ borderColor: 'var(--tessel-border-color)' }}>
+                  <p className="tessel-mono tessel-num text-[11px]" style={{ color: 'var(--tessel-text-muted)' }}>
+                    Thread ({selected.threadTweets.length})
                   </p>
                   {selected.threadTweets.map((reply) => (
                     <div
                       key={reply.id}
-                      className="p-3 border text-xs leading-relaxed"
+                      className="border-l-2 pl-3 py-0.5 text-xs leading-relaxed"
                       style={{
-                        borderRadius: 'var(--tessel-radius-control)',
                         borderColor: 'var(--tessel-border-color)',
-                        backgroundColor: 'var(--tessel-bg-canvas)',
                         color: 'var(--tessel-text-secondary)',
                       }}
                     >
@@ -224,23 +220,19 @@ export function BookmarkFeed({
               ) : null}
 
               {selected.quote ? (
-                <div
-                  className="p-3 border space-y-1 text-xs"
-                  style={{
-                    borderRadius: 'var(--tessel-radius-control)',
-                    borderColor: 'var(--tessel-border-color)',
-                    backgroundColor: 'var(--tessel-bg-canvas)',
-                  }}
+                <blockquote
+                  className="border-l-2 pl-3 py-0.5 space-y-1 text-xs"
+                  style={{ borderColor: 'var(--tessel-border-color)' }}
                 >
                   <span className="font-semibold block">
                     {selected.quote.authorName} @{selected.quote.authorHandle}
                   </span>
                   <p style={{ color: 'var(--tessel-text-secondary)' }}>{selected.quote.text}</p>
-                </div>
+                </blockquote>
               ) : null}
 
               <div className="pt-2 border-t flex items-center justify-between text-xs" style={{ borderColor: 'var(--tessel-border-color)' }}>
-                <span className="tessel-mono" style={{ color: 'var(--tessel-text-muted)' }}>
+                <span className="tessel-mono tessel-num" style={{ color: 'var(--tessel-text-muted)' }}>
                   {selected.likeCount ?? 0} likes · {selected.repostCount ?? 0} reposts
                 </span>
                 <a

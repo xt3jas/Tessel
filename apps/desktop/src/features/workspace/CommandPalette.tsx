@@ -333,7 +333,7 @@ export function CommandPalette({
             ref={inputRef}
             type="text"
             aria-label="Command palette search"
-            placeholder="Search bookmarks, paste an X URL, or switch identity…"
+            placeholder="Search bookmarks, commands, or paste an X link…"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -374,8 +374,7 @@ export function CommandPalette({
             type="button"
             aria-label="Close Command Palette"
             onClick={onClose}
-            className="tessel-pressable p-1 rounded cursor-pointer"
-            style={{ color: 'var(--tessel-text-muted)' }}
+            className="tessel-ghost-btn p-1 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -391,10 +390,10 @@ export function CommandPalette({
         ) : null}
 
         {/* Grouped results */}
-        <div className="max-h-[58vh] overflow-y-auto py-2">
+        <div className="max-h-[58vh] overflow-y-auto tessel-scroll-contain py-2">
           {items.length === 0 ? (
             <div className="px-4 py-8 text-center text-xs" style={{ color: 'var(--tessel-text-muted)' }}>
-              No matching bookmarks, topics, or commands. Paste any `x.com/user/status/...` link to fetch it on demand.
+              No matches. Paste an x.com link to save on demand.
             </div>
           ) : (
             grouped.map((section) => (
@@ -489,8 +488,8 @@ export function CommandPalette({
             color: 'var(--tessel-text-muted)',
           }}
         >
-          <span>↑↓ Navigate · Enter Execute · Esc Close</span>
-          <span>⌘K Toggle</span>
+          <span>↑↓ Navigate · ↵ Run · Esc Close</span>
+          <span>⌘K</span>
         </div>
       </div>
     </div>

@@ -179,7 +179,7 @@ export function buildPaletteItems({
       kind: 'paste_url',
       urlOrId: detectedUrl,
       title: 'Fetch & Bookmark X Post',
-      subtitle: `Resolve on demand and save locally: ${detectedUrl}`,
+      subtitle: detectedUrl,
     });
   }
 
@@ -209,7 +209,7 @@ export function buildPaletteItems({
       kind: 'nav',
       nav: { kind: 'all' },
       title: 'All Bookmarks',
-      subtitle: 'Show full local bookmark library',
+      subtitle: 'Entire library',
     },
     {
       id: 'nav:inbox',
@@ -217,7 +217,7 @@ export function buildPaletteItems({
       kind: 'nav',
       nav: { kind: 'inbox' },
       title: 'Inbox',
-      subtitle: 'Unread bookmarks awaiting triage',
+      subtitle: 'Awaiting triage',
     },
     {
       id: 'nav:later',
@@ -225,7 +225,7 @@ export function buildPaletteItems({
       kind: 'nav',
       nav: { kind: 'later' },
       title: 'Read Later',
-      subtitle: 'Queued posts and long-form articles',
+      subtitle: 'Saved queue',
     },
     {
       id: 'nav:pinned',
@@ -233,7 +233,7 @@ export function buildPaletteItems({
       kind: 'nav',
       nav: { kind: 'pinned' },
       title: 'Pinned Bookmarks',
-      subtitle: 'Starred high-signal references',
+      subtitle: 'Starred posts',
     },
     ...(snapshot?.topics ?? []).map(
       (topic): Extract<PaletteItem, { kind: 'nav' }> => ({
@@ -302,7 +302,7 @@ export function buildPaletteItems({
       kind: 'action',
       actionId: 'sync_now',
       title: 'Sync Bookmarks Now',
-      subtitle: 'Run incremental bookmark sync with active source',
+      subtitle: 'Run bookmark sync',
     },
     {
       id: 'action:view_cards',
@@ -310,7 +310,7 @@ export function buildPaletteItems({
       kind: 'action',
       actionId: 'view_cards',
       title: 'Switch View: Cards Grid',
-      subtitle: 'Display bookmarks in responsive multi-column cards',
+      subtitle: 'Card grid layout',
     },
     {
       id: 'action:view_masonry',
@@ -318,7 +318,7 @@ export function buildPaletteItems({
       kind: 'action',
       actionId: 'view_masonry',
       title: 'Switch View: Masonry Bento',
-      subtitle: 'Display bookmarks in airy editorial masonry columns',
+      subtitle: 'Masonry columns',
     },
     {
       id: 'action:view_list',
@@ -326,7 +326,7 @@ export function buildPaletteItems({
       kind: 'action',
       actionId: 'view_list',
       title: 'Switch View: Compact List',
-      subtitle: 'Display dense keyboard-first triage list (J/K/E/L/P)',
+      subtitle: 'Dense list view',
     },
     {
       id: 'action:view_tri_pane',
@@ -334,7 +334,7 @@ export function buildPaletteItems({
       kind: 'action',
       actionId: 'view_tri_pane',
       title: 'Switch View: Tri-Pane Reader',
-      subtitle: 'Display compact list beside live reading preview pane',
+      subtitle: 'List + live reader',
     },
     {
       id: 'action:toggle_graph',
@@ -342,7 +342,7 @@ export function buildPaletteItems({
       kind: 'action',
       actionId: 'toggle_graph',
       title: 'Toggle Knowledge Graph View',
-      subtitle: 'Explore bookmarks, topics, tags, and authors visually',
+      subtitle: 'Visual graph explorer',
     },
     {
       id: 'action:open_theme_studio',
@@ -350,7 +350,7 @@ export function buildPaletteItems({
       kind: 'action',
       actionId: 'open_theme_studio',
       title: 'Open Theme Studio & AI Designer',
-      subtitle: 'Customize 5D UI identity, edit JSON/CSS, or prompt AI Theme Designer',
+      subtitle: 'Customize visual identity & CSS',
     },
     {
       id: 'action:open_obsidian',
@@ -358,7 +358,7 @@ export function buildPaletteItems({
       kind: 'action',
       actionId: 'open_obsidian',
       title: 'Obsidian Vault & Exports',
-      subtitle: 'Configure live Markdown vault mirror or export JSON / CSV / Markdown',
+      subtitle: 'Markdown mirror & exports',
     },
     {
       id: 'action:open_settings',
@@ -366,7 +366,7 @@ export function buildPaletteItems({
       kind: 'action',
       actionId: 'open_settings',
       title: 'Open Settings & Smart Rules',
-      subtitle: 'Configure background sync, Smart Rules, OS Keychain AI, and E2EE preview',
+      subtitle: 'Sync, rules, Keychain & E2EE',
     },
     {
       id: 'action:open_onboarding',
@@ -374,7 +374,7 @@ export function buildPaletteItems({
       kind: 'action',
       actionId: 'open_onboarding',
       title: 'Open Setup Wizard',
-      subtitle: 'Reconfigure X source, organization preset, or local AI',
+      subtitle: 'Reconfigure workspace setup',
     },
   ];
   const matchingActions = actionCandidates.filter((item) =>
