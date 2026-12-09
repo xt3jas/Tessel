@@ -86,6 +86,13 @@ body {
   border-color: var(--tessel-border-color);
 }
 
+.tessel-navbar {
+  background-color: var(--tessel-bg-sidebar);
+  backdrop-filter: blur(var(--tessel-glass-blur));
+  -webkit-backdrop-filter: blur(var(--tessel-glass-blur));
+  border-color: var(--tessel-border-color);
+}
+
 .tessel-elevated {
   background-color: var(--tessel-bg-elevated);
   border: var(--tessel-border-width) solid var(--tessel-border-color);
@@ -144,7 +151,7 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
   .tessel-ghost-btn:hover {
-    background-color: var(--tessel-surface-elevated);
+    background-color: var(--tessel-bg-elevated);
     color: var(--tessel-text-primary);
   }
 
@@ -154,7 +161,9 @@ body {
   }
 
   .tessel-card-interactive:hover .tessel-row-actions,
-  .tessel-card-interactive:focus-within .tessel-row-actions {
+  .tessel-card-interactive:focus-within .tessel-row-actions,
+  .group:hover .tessel-row-actions,
+  .group:focus-within .tessel-row-actions {
     opacity: 1;
   }
 }
